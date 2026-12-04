@@ -33,13 +33,26 @@ function Header() {
   const [params] = useSearchParams();
   const loc = useLocation();
   const [q, setQ] = useState(params.get('q') || '');
-  useEffect(() => { if (loc.pathname === '/') setQ(params.get('q') || ''); }, [params, loc.pathname]);
-  const submit = (e) => {
-    e.preventDefault();
+  const urlQ = loc.pathname === '/' ? params.get('q') || '' : '';
+  // Follow the URL (back button, clearing the search chip), but never undo what is being typed:
+  // "desk " and "desk" are the same search.
+  useEffect(() => { if (loc.pathname === '/') setQ((cur) => (cur.trim() === urlQ ? cur : urlQ)); }, [urlQ, loc.pathname]);
+
+  const search = (text, now) => {
+    const value = text.trim();
+    if (loc.pathname === '/' && value === urlQ) return;
+    if (loc.pathname !== '/' && !value && !now) return; // emptying the box elsewhere shouldn't jump to Browse
     const next = new URLSearchParams(loc.pathname === '/' ? params : undefined);
-    if (q.trim()) next.set('q', q.trim()); else next.delete('q');
-    nav(`/?${next}`);
+    if (value) next.set('q', value); else next.delete('q');
+    // While typing on Browse, replace the history entry so Back doesn't step through every letter.
+    nav(`/?${next}`, { replace: loc.pathname === '/' && !now });
   };
+  // Search as you type: results update a moment after the last keystroke. Enter searches at once.
+  useEffect(() => {
+    const t = setTimeout(() => search(q), 250);
+    return () => clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const submit = (e) => { e.preventDefault(); search(q, true); };
   return (
     <header className="top">
       <div className="wrap">
