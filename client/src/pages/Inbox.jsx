@@ -218,7 +218,7 @@ function Thread({ id, aiEnabled, onChange }) {
         {!selling && l?.status === 'Pending' && <div className="banner warn" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>This item is pending. Another buyer is ahead of you.</span></div>}
         {!selling && l?.status === 'Sold' && <div className="banner bad" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>This item has been sold.</span></div>}
         {!selling && lastMsg?.fromMe && Date.now() - new Date(lastMsg.createdAt) > 48 * 3600e3 && (
-          <div className="banner info" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>Seller hasn't replied yet. <Link to={`/?q=${encodeURIComponent(l?.cat || '')}`}>See similar listings</Link></span></div>
+          <div className="banner info" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>Seller hasn't replied yet. <Link to={`/browse?q=${encodeURIComponent(l?.cat || '')}`}>See similar listings</Link></span></div>
         )}
         {data.messages.map((m, i) => {
           const last = i === data.messages.length - 1;

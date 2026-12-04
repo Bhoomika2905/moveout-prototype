@@ -10,7 +10,7 @@ export default function Detail() {
   const { user } = useAuth();
   const { toast, report } = useUI();
   const nav = useNavigate();
-  const back = useLocation().state?.back || '/'; // the Browse search this item was opened from
+  const back = useLocation().state?.back || '/browse'; // the Browse search this item was opened from
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -21,7 +21,7 @@ export default function Detail() {
     api(`/listings/${id}`).then(setData).catch((e) => setError(e.message));
   }, [id, user]);
 
-  if (error) return <div className="empty"><h3>{error}</h3><Link className="btn" to="/">Back to Browse</Link></div>;
+  if (error) return <div className="empty"><h3>{error}</h3><Link className="btn" to="/browse">Back to Browse</Link></div>;
   if (!data) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
   const l = data.listing;
 

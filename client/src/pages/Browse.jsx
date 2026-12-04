@@ -12,7 +12,7 @@ export function ListingCard({ l, onSave }) {
   const nav = useNavigate();
   const { pathname, search } = useLocation();
   // Opened from Browse, the item page's "Back to results" returns to this same search.
-  const open = () => nav(`/item/${l.id}`, { state: pathname === '/' ? { back: `/${search}` } : undefined });
+  const open = () => nav(`/item/${l.id}`, { state: pathname === '/browse' ? { back: `/browse${search}` } : undefined });
   // Screen readers hear the status too, not just the title and price.
   const label = [l.title, money(l.price), l.status !== 'Available' && l.status, l.mine && 'your listing'].filter(Boolean).join(', ');
   return (
@@ -42,7 +42,7 @@ export function useSaveToggle(setListings) {
   const { toast } = useUI();
   const nav = useNavigate();
   return async (l) => {
-    if (!user) { nav('/login?next=/'); return; }
+    if (!user) { nav('/login?next=/browse'); return; }
     try {
       const { saved } = await api(`/listings/${l.id}/save`, { method: 'POST' });
       setListings((ls) => ls.map((x) => (x.id === l.id ? { ...x, saved } : x)));

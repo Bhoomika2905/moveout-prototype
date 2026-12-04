@@ -5,7 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { Icon } from '../ui.jsx';
 import { EDU_EMAIL } from '../constants.js';
 
-const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/');
+const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/browse');
 
 function Field({ id, label, error, ...props }) {
   return (

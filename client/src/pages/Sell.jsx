@@ -48,7 +48,7 @@ function Stepper({ step }) {
   );
 }
 
-function Suggestion({ cat, cond, price, excludeId, onUse }) {
+export function Suggestion({ cat, cond, price, excludeId, onUse }) {
   const [sg, setSg] = useState(null);
   useEffect(() => {
     if (!cat || !cond) { setSg(null); return undefined; }
