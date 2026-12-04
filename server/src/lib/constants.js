@@ -28,4 +28,5 @@ export function todayISO(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export const ILLINOIS_EMAIL = /^[a-z0-9._%+-]+@illinois\.edu$/i;
+// Students only: any address at a .edu domain (e.g. netid@illinois.edu).
+export const EDU_EMAIL = /^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu$/i;

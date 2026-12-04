@@ -25,7 +25,6 @@ export const config = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || 'MoveOut <no-reply@moveout.local>',
   },
-  verifyTtlHours: 24,
   newAccountDailyMessageLimit: 40,
   reportHideThreshold: 3,
 };

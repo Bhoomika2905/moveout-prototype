@@ -6,3 +6,10 @@
 .search{flex:1}
 .msg .banner{max-width:420px}
 @media (max-width:1180px){.me .who{display:none}}
+.aipanel{border:1px solid color-mix(in srgb,var(--ai) 40%,var(--line));background:var(--ai-bg);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.aipanel b{display:inline-flex;align-items:center;gap:6px;color:var(--ai)}
+.aisugg{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
+.aisugg dt{font-weight:600;font-size:.85rem;color:var(--muted)}
+.aisugg dd{margin:0}
+.bar.indeterminate i{width:35%;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}

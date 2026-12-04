@@ -9,7 +9,7 @@ import Detail from './pages/Detail.jsx';
 import Sell from './pages/Sell.jsx';
 import Inbox from './pages/Inbox.jsx';
 import Mine from './pages/Mine.jsx';
-import { Login, Signup, Verify } from './pages/Auth.jsx';
+import { Login, Signup } from './pages/Auth.jsx';
 
 function useUnreadCount(user) {
   const [count, setCount] = useState(0);
@@ -57,7 +57,7 @@ function Header() {
         {user ? (
           <div className="me">
             <span className="av" aria-hidden="true">{initials(user.name)}</span>
-            <span className="who"><b>{user.name}</b><br /><span className="muted">{user.verified ? 'Verified @illinois.edu' : 'Email not confirmed'}</span></span>
+            <span className="who"><b>{user.name}</b><br /><span className="muted">{user.email}</span></span>
             <button className="btn text sm" onClick={async () => { await logout(); nav('/'); }}>Log out</button>
           </div>
         ) : (
@@ -68,30 +68,6 @@ function Header() {
         )}
       </div>
     </header>
-  );
-}
-
-function VerifyBanner() {
-  const { user } = useAuth();
-  const { toast } = useUI();
-  const [devLink, setDevLink] = useState(null);
-  if (!user || user.verified) return null;
-  const resend = async () => {
-    try {
-      const r = await api('/auth/resend', { method: 'POST' });
-      setDevLink(r.devVerifyUrl || null);
-      toast(`We sent a new verification link to ${user.email}.`);
-    } catch (e) { toast(e.message); }
-  };
-  return (
-    <div className="wrap" style={{ marginTop: 14 }}>
-      <div className="banner warn" role="status">
-        <Icon.alert />
-        <span style={{ flex: 1 }}><b>Confirm your email to post and message.</b> We sent a link to {user.email}. You can browse in the meantime.
-          {devLink && <> Development link: <a href={devLink}>verify now</a>.</>}</span>
-        <button className="btn ghost sm" onClick={resend}>Resend link</button>
-      </div>
-    </div>
   );
 }
 
@@ -111,7 +87,6 @@ export default function App() {
     <>
       <a className="skip" href="#app">Skip to main content</a>
       <Header />
-      <VerifyBanner />
       <main className="wrap" id="app" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Browse />} />
@@ -123,11 +98,10 @@ export default function App() {
           <Route path="/mine" element={<RequireUser><Mine /></RequireUser>} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/verify" element={<Verify />} />
           <Route path="*" element={<div className="empty"><h3>Page not found</h3><Link className="btn" to="/">Back to Browse</Link></div>} />
         </Routes>
       </main>
-      <footer className="foot"><div className="wrap"><p>MoveOut · CS 409 by Team Stackers. Only verified @illinois.edu students can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share verification codes.</p></div></footer>
+      <footer className="foot"><div className="wrap"><p>MoveOut · CS 409 by Team Stackers. Only students with a .edu email can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share codes.</p></div></footer>
     </>
   );
 }

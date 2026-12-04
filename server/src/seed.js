@@ -110,7 +110,6 @@ const sellers = await User.insertMany(SELLERS.map((name) => ({
   name,
   email: `${name.toLowerCase().replace(/[^a-z]/g, '')}.sample@illinois.edu`,
   passwordHash: unusable,
-  verified: true,
   isSample: true,
 })));
 

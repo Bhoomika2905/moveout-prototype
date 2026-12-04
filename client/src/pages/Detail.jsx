@@ -73,7 +73,7 @@ export default function Detail() {
   } else if (!user) {
     action = (
       <div className="panel row" style={{ justifyContent: 'space-between' }}>
-        <span>Log in with your @illinois.edu email to message {l.seller.name}.</span>
+        <span>Log in with your .edu email to message {l.seller.name}.</span>
         <Link className="btn" to={`/login?next=/item/${l.id}`}>Log in to message</Link>
       </div>
     );
@@ -81,7 +81,6 @@ export default function Detail() {
     action = (
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h3>Message {l.seller.name}</h3>
-        {!user.verified && <div className="banner warn"><Icon.alert /><span>Confirm your email first. Check your inbox for the verification link.</span></div>}
         <div className="quick">
           {['Is this still available?', 'Can I pick it up this week?', l.price > 0 ? `Would you take $${offer}?` : null].filter(Boolean).map((q) => (
             <button key={q} className="chip" onClick={() => setMsg(q)}>{q}</button>
@@ -91,7 +90,7 @@ export default function Detail() {
         <textarea id="dmsg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Write a message…" maxLength={2000} />
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="small muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Icon.shield /> Meet in a public campus spot. Never share verification codes.</span>
-          <button className="btn" onClick={send} disabled={sending || !user.verified}>{sending ? 'Sending…' : 'Send message'}</button>
+          <button className="btn" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send message'}</button>
         </div>
       </div>
     );
@@ -120,7 +119,7 @@ export default function Detail() {
           <div className="seller">
             <span className="av">{initials(l.seller.name)}</span>
             <div style={{ flex: 1 }}><b>{l.mine ? 'You' : l.seller.name}</b><br />
-              <span className="muted small">{l.seller.isSample ? 'Sample seller (seed data)' : 'Verified @illinois.edu student'}</span></div>
+              <span className="muted small">{l.seller.isSample ? 'Sample seller (seed data)' : 'Student with a .edu email'}</span></div>
           </div>
           {action}
           {!l.mine && <button className="btn text sm" style={{ alignSelf: 'flex-start' }} onClick={doReport}>Report this listing</button>}

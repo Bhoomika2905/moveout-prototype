@@ -43,11 +43,5 @@ export function requireAuth(req, res, next) {
   next();
 }
 
-// Unverified accounts can browse but cannot post, message or use AI.
-export function requireVerified(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: 'Log in to do that.' });
-  if (!req.user.verified) {
-    return res.status(403).json({ error: 'Confirm your @illinois.edu email first. Check your inbox for the verification link.', code: 'UNVERIFIED' });
-  }
-  next();
-}
+// Kept as a separate name so routes that post or message read clearly; any signed-in .edu account may do both.
+export const requireVerified = requireAuth;

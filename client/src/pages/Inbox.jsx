@@ -120,7 +120,7 @@ function Thread({ id, aiEnabled, onChange }) {
   // Draft a reply automatically when the buyer's message is the latest one.
   const drafted = useRef(null);
   useEffect(() => {
-    if (aiEnabled && buyerWaiting && user?.verified && drafted.current !== lastMsg.id && !l?.deleted) {
+    if (aiEnabled && buyerWaiting && drafted.current !== lastMsg.id && !l?.deleted) {
       drafted.current = lastMsg.id;
       getDraft();
     }
@@ -192,7 +192,7 @@ function Thread({ id, aiEnabled, onChange }) {
           <textarea aria-label="Message" value={text} maxLength={2000} placeholder={fromDraft ? 'Edit the draft, then send' : 'Write a message…'}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text, fromDraft); } }} />
-          <button className="btn" disabled={sending || !user.verified} onClick={() => send(text, fromDraft)}>Send</button>
+          <button className="btn" disabled={sending} onClick={() => send(text, fromDraft)}>Send</button>
         </div>
         {selling && aiEnabled && draft.state !== 'ready' && draft.state !== 'loading' && (
           <button className="btn text sm" style={{ alignSelf: 'flex-start' }} onClick={getDraft}><Icon.spark /> Draft a reply with Claude</button>
@@ -206,7 +206,7 @@ function Thread({ id, aiEnabled, onChange }) {
       <div className="chead">
         <button className="back only-narrow" style={{ margin: 0 }} onClick={() => nav('/messages')} aria-label="Back to conversations"><Icon.back /></button>
         <Thumb listing={l} />
-        <div className="tx"><b>{c.with.name}</b> <span className="muted small">· {c.with.isSample ? 'sample user' : 'verified student'}</span><br />
+        <div className="tx"><b>{c.with.name}</b> <span className="muted small">· {c.with.isSample ? 'sample user' : 'student'}</span><br />
           {l && <Link to={`/item/${l.id}`} className="small">{l.title} · {money(l.price)}</Link>}</div>
         {selling && l && !l.deleted
           ? <div className="statusseg" role="group" aria-label="Item status">{['Available', 'Pending', 'Sold'].map((s) => <button key={s} aria-pressed={l.status === s} onClick={() => setStatus(s)}>{s}</button>)}</div>

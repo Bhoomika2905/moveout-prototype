@@ -5,13 +5,13 @@ MoveOut is a campus marketplace for UIUC students selling belongings before movi
 ## What's in the full-stack app
 
 - **server/** — Node.js + Express REST API with MongoDB (users, listings, conversations, messages, reports).
-  - Sign-up limited to @illinois.edu emails, with a 24-hour verification link. Unverified accounts can browse but can't post, message or use AI.
+  - Sign-up is limited to student email addresses ending in .edu.
   - Passwords hashed with bcrypt; sessions are short-lived JWTs in HTTP-only cookies that renew while you're active. Protected routes check that you own the listing or chat.
   - Listing photos are stored by our own server (`server/uploads`).
-  - Live Claude AI (`claude-opus-5-5`): fills in title, description, category and condition from one photo, and drafts the seller's reply in a chat. AI only pre-fills text; nothing is published or sent until the user presses the button. If AI is off or fails, everything still works by hand.
+  - Live Claude AI (`claude-opus-5-5`): after adding a photo, the seller can press **Fill in with AI** to get a suggested title, description, category and condition, then choose **Use these suggestions** (every field stays editable) or dismiss them. Claude also drafts the seller's reply in a chat. Nothing is published or sent until the user presses the button. If AI is off or fails, everything still works by hand.
   - Suggested price from comparable active and sold listings (median and middle half; widens to any condition when data is sparse; preset range marked "Low confidence" when there's almost none).
   - Reporting (3+ reports hides a listing), blocking, a daily message cap for new accounts, and a scam warning on messages that mention payment apps, codes or outside links.
-- **client/** — React (Vite) frontend porting the Part C flows: Browse with filters, item page, Sell (photo → AI → review → publish), Messages with real two-person chat, My listings, plus sign-up, log-in and email verification.
+- **client/** — React (Vite) frontend porting the Part C flows: Browse with filters, item page, Sell (photo → AI → review → publish), Messages with real two-person chat, My listings, plus sign-up and log-in.
 
 ## Run it locally
 
@@ -23,7 +23,6 @@ You need Node.js 22+ and MongoDB running locally (or a MongoDB Atlas URI).
 4. In one terminal: `npm run dev:server` (API on http://localhost:4000)
 5. In another terminal: `npm run dev:client`, then open http://localhost:5173
 
-Without SMTP settings, the server prints each verification link in its terminal and the sign-up page shows it, so you can test sign-up without real email.
 
 For a production-style run, `npm run build` then `npm start`: the API serves the built React app on port 4000.
 

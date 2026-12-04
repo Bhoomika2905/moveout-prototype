@@ -8,7 +8,6 @@ import { ListingCard } from './Browse.jsx';
 
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 const MAX_DIM = 1280;
-const AI_STEPS = ['Reading your photo', 'Identifying the item', 'Grading condition', 'Writing title and description'];
 const emptyForm = () => ({ title: '', desc: '', cat: '', cond: '', price: '', area: '', moveout: addDays(14) });
 
 // Shrinks a photo in the browser before upload: faster uploads and a smaller image for Claude.
@@ -36,7 +35,7 @@ function shrinkPhoto(file) {
 }
 
 function Stepper({ step }) {
-  const idx = { photo: 0, analyzing: 0.5, review: 1, done: 2 }[step];
+  const idx = { photo: 0, review: 1, done: 2 }[step];
   return (
     <div className="stepper" aria-label="Progress">
       {['Add a photo', 'Review details & price', 'Published'].map((t, i) => (
@@ -95,6 +94,57 @@ function PriceWarn({ price, sg }) {
   return null;
 }
 
+// Shown above the form. With a photo, offers "Fill in with AI"; then shows Claude's suggestions
+// side by side for the seller to accept (into the editable form) or dismiss.
+function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onDismiss }) {
+  if (!photo) {
+    return <div className="aipanel muted small"><Icon.spark /> Add a photo to get AI help filling in this form.</div>;
+  }
+  if (suggestion.state === 'loading') {
+    return (
+      <div className="aipanel" aria-live="polite">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <b><Icon.spark /> Claude is looking at your photo…</b>
+          <button type="button" className="btn text sm" onClick={onDismiss}>Cancel</button>
+        </div>
+        <div className="bar indeterminate"><i /></div>
+        <span className="small muted">Usually takes 5 to 15 seconds.</span>
+      </div>
+    );
+  }
+  if (suggestion.state === 'ready') {
+    const s = suggestion.fields;
+    return (
+      <div className="aipanel" aria-live="polite">
+        <b><Icon.spark /> AI suggestions</b>
+        <dl className="aisugg">
+          <dt>Title</dt><dd>{s.title}</dd>
+          <dt>Description</dt><dd>{s.desc}</dd>
+          <dt>Category</dt><dd>{s.cat}</dd>
+          <dt>Condition</dt><dd>{s.cond}{s.condReason && <span className="muted"> · {s.condReason}</span>}</dd>
+        </dl>
+        <span className="small muted">AI can get details wrong. If you use these, you can still edit every field before publishing.</span>
+        <div className="row">
+          <button type="button" className="btn ai sm" onClick={onAccept}>Use these suggestions</button>
+          <button type="button" className="btn ghost sm" onClick={onAsk}>Try again</button>
+          <button type="button" className="btn text sm" onClick={onDismiss}>No thanks</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="aipanel">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span><b><Icon.spark /> {used ? 'Want new suggestions?' : 'Let AI fill in the form'}</b><br />
+          <span className="small muted">Claude suggests a title, description, category and condition from your photo. You decide whether to use them.</span></span>
+        <button type="button" className="btn ai" onClick={onAsk} disabled={!enabled}><Icon.spark /> Fill in with AI</button>
+      </div>
+      {!enabled && <span className="small muted">AI isn't switched on for this server yet (it needs an Anthropic API key in server/.env). Fill in the form by hand for now.</span>}
+      {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
+    </div>
+  );
+}
+
 export default function Sell() {
   const { id: editId } = useParams();
   const { user } = useAuth();
@@ -108,8 +158,7 @@ export default function Sell() {
   const [aiNote, setAiNote] = useState('');
   const [aiError, setAiError] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
-  const [useClaude, setUseClaude] = useState(true);
-  const [aiStep, setAiStep] = useState(0);
+  const [suggestion, setSuggestion] = useState({ state: 'idle' }); // idle | loading | ready
   const [photoErr, setPhotoErr] = useState('');
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -138,32 +187,37 @@ export default function Sell() {
     if (errors[k]) setErrors((e) => { const n = { ...e }; delete n[k]; return n; });
   };
 
-  const runClaude = async (url) => {
-    setStep('analyzing');
-    setAiError('');
-    setAiStep(0);
-    const timer = setInterval(() => setAiStep((s) => Math.min(AI_STEPS.length - 1, s + 1)), 1800);
+  // The AI button: Claude reads the photo and suggests the main fields. Nothing changes in the
+  // form until the seller presses "Use these suggestions", and every field stays editable after.
+  const askAI = async () => {
+    if (!photo) return;
+    aiCtrl.current?.abort();
     aiCtrl.current = new AbortController();
+    setAiError('');
+    setSuggestion({ state: 'loading' });
     try {
-      const { fields } = await api('/ai/listing-from-photo', { method: 'POST', body: { imageUrl: url }, signal: aiCtrl.current.signal });
-      setF((x) => ({ ...x, title: fields.title, desc: fields.desc, cat: fields.cat, cond: fields.cond }));
-      setAi({ title: true, desc: true, cat: true, cond: true });
-      setAiNote(fields.condReason);
-      toast('Claude filled in the details. Check them before publishing.');
+      const { fields } = await api('/ai/listing-from-photo', { method: 'POST', body: { imageUrl: photo.url }, signal: aiCtrl.current.signal });
+      setSuggestion({ state: 'ready', fields });
     } catch (e) {
       if (e.name === 'AbortError') return;
-      setAi({});
+      setSuggestion({ state: 'idle' });
       setAiError(e.message);
-    } finally {
-      clearInterval(timer);
-      setStep('review');
     }
   };
+  const acceptSuggestion = () => {
+    const sf = suggestion.fields;
+    setF((x) => ({ ...x, title: sf.title, desc: sf.desc, cat: sf.cat, cond: sf.cond }));
+    setAi({ title: true, desc: true, cat: true, cond: true });
+    setAiNote(sf.condReason);
+    setErrors((e) => { const n = { ...e }; ['title', 'cat', 'cond'].forEach((k) => delete n[k]); return n; });
+    setSuggestion({ state: 'idle' });
+    toast('Suggestions added to the form. Edit anything that needs changing.');
+  };
+  const cancelAI = () => { aiCtrl.current?.abort(); setSuggestion({ state: 'idle' }); };
 
   const onFile = async (file) => {
     if (!file) return;
     setPhotoErr('');
-    if (!user.verified) { setPhotoErr('Confirm your @illinois.edu email before adding a photo.'); return; }
     let blob;
     try { blob = await shrinkPhoto(file); } catch (e) { setPhotoErr(e.message); toast(e.message); return; }
     const form = new FormData();
@@ -172,16 +226,15 @@ export default function Sell() {
     try {
       const { url } = await api('/uploads', { method: 'POST', form });
       setPhoto({ url, preview: url });
+      setSuggestion({ state: 'idle' });
+      setAiError('');
       if (step === 'review') { toast('Photo updated. Your details were not changed.'); return; }
-      if (aiEnabled && useClaude) runClaude(url);
-      else setStep('review');
+      setStep('review');
     } catch (e) {
       setPhotoErr(e.message);
       toast(e.message);
     } finally { setBusy(false); }
   };
-
-  const skipAI = () => { aiCtrl.current?.abort(); setAi({}); setAiError(''); setStep('review'); };
 
   const publish = async (e) => {
     e.preventDefault();
@@ -216,7 +269,7 @@ export default function Sell() {
 
   const restart = () => {
     if (editId) { nav('/sell'); return; }
-    setStep('photo'); setF(emptyForm()); setPhoto(null); setAi({}); setAiError(''); setErrors({}); setPublished(null);
+    cancelAI(); setStep('photo'); setF(emptyForm()); setPhoto(null); setAi({}); setAiError(''); setErrors({}); setPublished(null);
   };
 
   const chip = (k) => (k in ai ? (ai[k]
@@ -232,16 +285,8 @@ export default function Sell() {
       <>
         <Stepper step={step} />
         <div style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div><h1>Sell an item</h1><p className="muted" style={{ marginTop: 6 }}>Add one photo{aiEnabled ? ' and Claude writes the title, description, category and condition for you to check' : ', then fill in the details'}. Nothing is posted until you press Publish.</p></div>
-          {!user.verified && <div className="banner warn"><Icon.alert /><span>Confirm your @illinois.edu email to sell. Check your inbox for the verification link.</span></div>}
-          {aiEnabled ? (
-            <label className="check aicard" style={{ alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={useClaude} onChange={(e) => setUseClaude(e.target.checked)} />
-              <span><b>Let Claude fill in the details from my photo.</b><br /><span className="muted small">Your photo is sent to Anthropic's Claude AI to write a draft listing. You can edit every field before publishing.</span></span>
-            </label>
-          ) : (
-            <div className="banner info"><Icon.alert /><span>AI listing help isn't switched on for this server, so you'll fill in the details yourself.</span></div>
-          )}
+          <div><h1>Sell an item</h1><p className="muted" style={{ marginTop: 6 }}>Add one photo, then fill in the details{aiEnabled ? ' yourself or with AI help' : ''}. Nothing is posted until you press Publish.</p></div>
+          {aiEnabled && <div className="banner ai"><Icon.spark /><span>After you add a photo, press <b>Fill in with AI</b> and Claude suggests the title, description, category and condition. You choose whether to use them.</span></div>}
           <label className={`drop ${over ? 'over' : ''}`} htmlFor="file"
             onDragEnter={(e) => { e.preventDefault(); setOver(true); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }}
             onDragLeave={(e) => { e.preventDefault(); setOver(false); }}
@@ -249,33 +294,12 @@ export default function Sell() {
             <span className="ic"><Icon.upload /></span>
             <b>{busy ? 'Uploading…' : 'Drop a photo here or choose a file'}</b>
             <span className="muted small">JPG, PNG, WebP or GIF up to 15 MB. Large photos are shrunk before upload.</span>
-            <input type="file" id="file" ref={fileInput} className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy || !user.verified} onChange={(e) => onFile(e.target.files[0])} />
+            <input type="file" id="file" ref={fileInput} className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} onChange={(e) => onFile(e.target.files[0])} />
           </label>
           <p className="photoerr" role="alert">{photoErr}</p>
           <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
             <span className="muted small">No photo handy?</span>
-            <button className="btn ghost sm" onClick={() => setStep('review')} disabled={!user.verified}>Fill in the details by hand</button>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  if (step === 'analyzing') {
-    return (
-      <>
-        <Stepper step={step} />
-        <div className="sellgrid"><div>{preview}</div>
-          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-live="polite">
-            <div className="row"><span className="pill ai"><Icon.spark /> Claude</span><span className="muted small">Usually takes 5 to 15 seconds</span></div>
-            <h2>Writing your listing…</h2>
-            <div className="bar"><i style={{ width: `${((aiStep + 1) / AI_STEPS.length) * 100 - 8}%` }} /></div>
-            <div className="progress"><ul>
-              {AI_STEPS.map((t, i) => (
-                <li key={t} className={i < aiStep ? 'did' : i === aiStep ? 'now' : ''}><span className="dot">{i < aiStep && <Icon.check />}</span>{t}</li>
-              ))}
-            </ul></div>
-            <div className="row"><button className="btn ghost sm" onClick={skipAI}>Skip AI and fill in by hand</button></div>
+            <button className="btn ghost sm" onClick={() => setStep('review')}>Fill in the details by hand</button>
           </div>
         </div>
       </>
@@ -310,17 +334,18 @@ export default function Sell() {
           <div className="row">
             <label className="btn ghost sm" htmlFor="file2">{photo ? 'Replace photo' : 'Add a photo'}</label>
             <input type="file" id="file2" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => onFile(e.target.files[0])} />
-            {photo && <button type="button" className="btn text sm" onClick={() => setPhoto(null)}>Remove photo</button>}
-            {photo && aiEnabled && <button type="button" className="btn text sm" onClick={() => runClaude(photo.url)}><Icon.spark /> {Object.keys(ai).length ? 'Ask Claude again' : 'Fill in with Claude'}</button>}
+            {photo && <button type="button" className="btn text sm" onClick={() => { cancelAI(); setPhoto(null); }}>Remove photo</button>}
           </div>
           <p className="photoerr" role="alert">{photoErr}</p>
           {!editing && <button className="btn text sm" onClick={restart} style={{ alignSelf: 'flex-start' }}>Start over</button>}
         </div>
         <form className="listing" onSubmit={publish} noValidate aria-labelledby="formtitle">
           <div><h1 id="formtitle">{editing ? 'Edit your listing' : 'Check your listing'}</h1></div>
-          {editing ? <div className="banner info"><Icon.alert /><span>You're editing a published listing. Changes apply when you press Save changes.</span></div>
-            : aiError ? <div className="banner bad" role="alert"><Icon.alert /><span><b>Claude couldn't fill this in.</b> {aiError}</span></div>
-              : Object.keys(ai).length ? <div className="banner ai"><Icon.spark /><span><b>Written by Claude from your photo.</b> AI can get details wrong, so check every field and change anything that's off. Nothing is posted until you press Publish.{aiNote && <> <span className="muted">Condition: {aiNote}</span></>}</span></div>
+          {editing && <div className="banner info"><Icon.alert /><span>You're editing a published listing. Changes apply when you press Save changes.</span></div>}
+          {!editing && <AIPanel enabled={aiEnabled} photo={photo} suggestion={suggestion} error={aiError} used={Object.keys(ai).length > 0}
+            onAsk={askAI} onAccept={acceptSuggestion} onDismiss={cancelAI} />}
+          {editing ? null
+            : Object.keys(ai).length ? <div className="banner ai"><Icon.spark /><span><b>Written by Claude from your photo.</b> AI can get details wrong, so check every field and change anything that's off. Nothing is posted until you press Publish.{aiNote && <> <span className="muted">Condition: {aiNote}</span></>}</span></div>
                 : <div className="banner info"><Icon.alert /><span>Fill in the details below. Nothing is posted until you press Publish.</span></div>}
           <div className={`field ${errors.title ? 'invalid' : ''}`}>
             <label htmlFor="f-title">Title {chip('title')}</label>
@@ -361,7 +386,7 @@ export default function Sell() {
             <span className="hint">After this date the listing hides itself from Browse.</span>{err('moveout')}
           </div>
           <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-            <button type="submit" className="btn" disabled={busy || !user.verified}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Publish listing'}</button>
+            <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Publish listing'}</button>
             <button type="button" className="btn text" onClick={editing ? () => nav('/mine') : restart}>{editing ? 'Cancel editing' : 'Discard draft'}</button>
           </div>
         </form>

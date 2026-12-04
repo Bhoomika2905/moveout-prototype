@@ -60,9 +60,6 @@ async function looksLikeImage(file) {
     await fh.close();
   }
 }
-/*REMOVE.json({ url: `/uploads/${req.file.filename}` });
-  });
-});
 
 // Fill in a listing from a photo already uploaded with POST /api/uploads.
 router.post('/listing-from-photo', requireVerified, async (req, res) => {
