@@ -5,11 +5,11 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { loadUser } from './middleware/auth.js';
-import { UPLOAD_DIR, CLIENT_DIST } from './paths.js';
+import { CLIENT_DIST } from './paths.js';
 import authRoutes from './routes/auth.js';
 import listingRoutes from './routes/listings.js';
 import conversationRoutes from './routes/conversations.js';
-import aiRoutes, { uploadRouter } from './routes/ai.js';
+import aiRoutes, { uploadRouter, photoRouter } from './routes/ai.js';
 import safetyRoutes from './routes/safety.js';
 
 export function createApp() {
@@ -42,7 +42,7 @@ export function createApp() {
   app.use('/api', safetyRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
-  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
+  app.use('/uploads', photoRouter);
 
   // In production the API also serves the built React app.
   if (fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {

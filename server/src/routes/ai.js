@@ -1,23 +1,18 @@
-import path from 'node:path';
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import multer from 'multer';
 import mongoose from 'mongoose';
 import { aiEnabled, AIError, listingFromPhoto, draftReply } from '../lib/ai.js';
+import { Photo, PHOTO_NAME } from '../models/Photo.js';
 import { Conversation } from '../models/Conversation.js';
 import { Message } from '../models/Message.js';
 import { requireVerified } from '../middleware/auth.js';
-import fs from 'node:fs/promises';
-import { UPLOAD_DIR } from '../paths.js';
 
 const router = Router();
 
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + EXT[file.mimetype]),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => cb(null, Boolean(EXT[file.mimetype])),
 });
@@ -31,43 +26,57 @@ function sendAIError(res, err) {
 router.get('/status', (req, res) => res.json({ enabled: aiEnabled }));
 
 
-// Stores one listing photo on our own server. Returns its public URL.
+// Stores one listing photo in the database. Returns its public URL.
 export const uploadRouter = Router();
 uploadRouter.post('/', requireVerified, (req, res) => {
-  upload.single('photo')(req, res, (err) => {
+  upload.single('photo')(req, res, async (err) => {
     if (err?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'That photo is over 10 MB. Choose a smaller one.' });
     if (err) return res.status(400).json({ error: "We couldn't save that photo. Try a different file." });
     if (!req.file) return res.status(400).json({ error: 'Choose a JPG, PNG, WebP or GIF photo.' });
     // The browser-supplied type can't be trusted: check the file's first bytes too.
-    looksLikeImage(req.file.path).then((ok) => {
-      if (!ok) {
-        fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ error: "That file isn't a photo we can read. Choose a JPG, PNG, WebP or GIF." });
-      }
-      res.status(201).json({ url: `/uploads/${req.file.filename}` });
-    }, () => res.status(500).json({ error: "We couldn't save that photo. Try again." }));
+    const mime = sniffImage(req.file.buffer);
+    if (!mime) return res.status(400).json({ error: "That file isn't a photo we can read. Choose a JPG, PNG, WebP or GIF." });
+    try {
+      const name = crypto.randomBytes(16).toString('hex') + EXT[mime];
+      await Photo.create({ name, mime, data: req.file.buffer, owner: req.user._id });
+      res.status(201).json({ url: `/uploads/${name}` });
+    } catch (e) {
+      console.error('[upload] could not save photo', e.message);
+      res.status(500).json({ error: "We couldn't save that photo. Try again." });
+    }
   });
 });
 
-async function looksLikeImage(file) {
-  const fh = await fs.open(file, 'r');
-  try {
-    const { buffer } = await fh.read(Buffer.alloc(12), 0, 12, 0);
-    const hex = buffer.toString('hex');
-    return hex.startsWith('ffd8ff') || hex.startsWith('89504e47') || hex.startsWith('47494638')
-      || (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
-  } finally {
-    await fh.close();
-  }
+// Returns the real image type from the file's first bytes, or null if it isn't an image we accept.
+function sniffImage(buf) {
+  const hex = buf.subarray(0, 12).toString('hex');
+  if (hex.startsWith('ffd8ff')) return 'image/jpeg';
+  if (hex.startsWith('89504e47')) return 'image/png';
+  if (hex.startsWith('47494638')) return 'image/gif';
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
 }
+
+// Serves a stored photo. Names are random and never reused, so browsers may cache them for good.
+export const photoRouter = Router();
+photoRouter.get('/:name', async (req, res, next) => {
+  if (!PHOTO_NAME.test(req.params.name)) return res.status(404).end();
+  try {
+    const photo = await Photo.findOne({ name: req.params.name }, 'mime data').lean();
+    if (!photo) return res.status(404).end();
+    res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.send(photo.data.buffer ? Buffer.from(photo.data.buffer) : photo.data);
+  } catch (e) { next(e); }
+});
 
 // Fill in a listing from a photo already uploaded with POST /api/uploads.
 router.post('/listing-from-photo', requireVerified, async (req, res) => {
   const url = String(req.body.imageUrl || '');
-  const m = url.match(/^\/uploads\/([a-f0-9]{32}\.(jpg|jpeg|png|webp|gif))$/);
-  if (!m) return res.status(400).json({ error: 'Upload a photo first.' });
+  const name = url.startsWith('/uploads/') ? url.slice('/uploads/'.length) : '';
+  const photo = PHOTO_NAME.test(name) ? await Photo.findOne({ name }, 'mime data').lean() : null;
+  if (!photo) return res.status(400).json({ error: 'Upload a photo first.' });
   try {
-    const fields = await listingFromPhoto(path.join(UPLOAD_DIR, m[1]), path.extname(m[1]));
+    const fields = await listingFromPhoto(Buffer.from(photo.data.buffer ?? photo.data), photo.mime);
     res.json({ fields });
   } catch (err) {
     sendAIError(res, err);

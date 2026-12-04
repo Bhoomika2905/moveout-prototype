@@ -27,3 +27,57 @@
 .framer-zoom{display:flex;align-items:center;gap:8px}
 .framer-zoom input{width:120px}
 .framer-fit{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+/* Header: on wide screens the menu wrapper is invisible; on phones it becomes a drop-down. */
+.menu{display:contents}
+.menu-btn,.sell-quick{display:none}
+.menu-btn{position:relative;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);place-items:center;cursor:pointer;flex:none}
+.menu-btn .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+@media (max-width:760px){
+  header.top .wrap{gap:10px;padding-block:8px;position:relative}
+  .logo{font-size:1.15rem;margin-right:auto}
+  .sell-quick{display:inline-flex}
+  .menu-btn{display:grid}
+  .search{order:10;flex:1 1 100%;min-width:0}
+  .search input{padding-block:8px}
+  .menu{display:none;position:absolute;left:0;right:0;top:100%;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 14px 30px rgba(0,0,0,.25);padding:10px 16px 16px;flex-direction:column;gap:12px;z-index:30}
+  .menu.open{display:flex}
+  .menu nav.main{flex-direction:column;gap:2px}
+  .menu nav.main a{padding:12px 14px;border-radius:10px;font-size:1rem}
+  .menu nav.main a.sell{display:none}
+  .menu .me{border-top:1px solid var(--line);padding-top:12px;font-size:.9rem}
+  .menu .me .who{display:inline}
+  .menu .me .btn{margin-left:auto}
+}
+
+/* Messages: the inbox fills the space under the header, so the message box is always on screen. */
+.inbox{height:calc(100dvh - var(--header-h, 70px) - 120px);min-height:440px}
+.ilist{overflow-y:auto}
+.chat{min-height:0}
+.msgs{min-height:0}
+@media (max-width:900px){
+  .msgpage.has-active h1{display:none}
+  main:has(.msgpage.has-active){padding-block:8px 8px}
+  main:has(.msgpage.has-active) + .foot{display:none}
+  .msgpage.has-active .inbox{height:calc(100dvh - var(--header-h, 110px) - 32px);min-height:360px}
+  .chead{padding:8px 10px;gap:8px}
+  .chead .thumb{width:40px}
+  .chead .tx{flex:1 1 calc(100% - 120px);line-height:1.35}
+  .chead .tx a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chead .statusseg,.chead > .pill{order:5}
+  .chead > .btn.text{order:6;margin-left:auto}
+  .compose{padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Sell steps on phones: show all three in one row, short labels. */
+@media (max-width:560px){
+  .stepper{flex-wrap:nowrap;gap:4px;font-size:.78rem}
+  .stepper .sep{flex:1 1 8px;min-width:8px;width:auto}
+  .stepper span{white-space:nowrap}
+  .stepper .long{display:none}
+}
+
+/* Saved items that sold */
+.soldnote{flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.card.is-sold .thumb{filter:grayscale(1);opacity:.6}
+.card.is-sold .price{text-decoration:line-through;color:var(--muted)}

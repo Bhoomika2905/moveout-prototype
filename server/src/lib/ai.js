@@ -1,4 +1,3 @@
-import fs from 'node:fs/promises';
 import { GoogleGenAI, ApiError } from '@google/genai';
 import { config } from '../config.js';
 import { CATS, CONDS } from './constants.js';
@@ -96,12 +95,11 @@ describe only what is visible, say "about" for sizes you estimate, never invent 
 Condition grades: New = never used or still boxed; Like new = used briefly, no visible wear; Good = light wear, works; Fair = visible wear or a small flaw.
 If you can't tell the condition, choose Good. Write in a friendly, plain student voice without emoji or marketing hype.`;
 
-const MEDIA_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
+const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-export async function listingFromPhoto(filePath, ext) {
-  const mediaType = MEDIA_TYPES[ext.toLowerCase()];
-  if (!mediaType) throw new AIError('That photo type is not supported.', 400);
-  const data = (await fs.readFile(filePath)).toString('base64');
+export async function listingFromPhoto(bytes, mediaType) {
+  if (!MEDIA_TYPES.includes(mediaType)) throw new AIError('That photo type is not supported.', 400);
+  const data = bytes.toString('base64');
   const text = await callGemini({
     system: LISTING_SYSTEM,
     schema: LISTING_SCHEMA,

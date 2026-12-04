@@ -38,10 +38,10 @@ function Stepper({ step }) {
   const idx = { photo: 0, review: 1, done: 2 }[step];
   return (
     <div className="stepper" aria-label="Progress">
-      {['Add a photo', 'Review details & price', 'Published'].map((t, i) => (
+      {[['Add a photo', ''], ['Review', ' details & price'], ['Published', '']].map(([t, more], i) => (
         <span key={t} style={{ display: 'contents' }}>
           {i > 0 && <span className="sep" />}
-          <span className={idx > i ? 'done' : (idx === i || (idx === 0.5 && i === 0)) ? 'on' : ''}><i>{idx > i ? <Icon.check /> : i + 1}</i>{t}</span>
+          <span className={idx > i ? 'done' : (idx === i || (idx === 0.5 && i === 0)) ? 'on' : ''}><i>{idx > i ? <Icon.check /> : i + 1}</i>{t}{more && <span className="long">{more}</span>}</span>
         </span>
       ))}
     </div>

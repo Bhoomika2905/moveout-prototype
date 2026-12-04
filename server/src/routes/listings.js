@@ -66,13 +66,22 @@ router.get('/', async (req, res) => {
       return { $or: [{ title: re }, { desc: re }, { cat: re }] };
     });
   }
+  const savedOnly = Boolean(req.user) && saved === 'true';
+  if (savedOnly) {
+    // Saved items stay in the Saved view after they sell, marked Sold, so they don't just vanish.
+    filter._id = { $in: req.user.saved };
+    const live = { status: filter.status, moveout: filter.moveout };
+    delete filter.status;
+    delete filter.moveout;
+    filter.$or = [live, { status: 'Sold' }];
+  }
   if (req.user) {
-    if (saved === 'true') filter._id = { $in: req.user.saved };
     if (req.user.blocked.length) filter.seller = { $nin: req.user.blocked };
   }
   const sorts = { new: { createdAt: -1 }, low: { price: 1 }, high: { price: -1 } };
   let listings = await Listing.find(filter).sort(sorts[sort] || sorts.new).limit(300).populate('seller', 'name isSample');
   if (sort === 'near') listings = listings.sort((a, b) => (AREAS[a.area] ?? 1) - (AREAS[b.area] ?? 1));
+  if (savedOnly) listings = listings.sort((a, b) => (a.status === 'Sold') - (b.status === 'Sold'));
   res.json({ listings: listings.map((l) => serializeListing(l, req.user)) });
 });
 
@@ -93,6 +102,20 @@ router.get('/mine', requireAuth, async (req, res) => {
       };
     }),
   });
+});
+
+// Saved items that sold since the viewer last dismissed the notice.
+router.get('/saved-sold', requireAuth, async (req, res) => {
+  const since = req.user.soldNoticesSeenAt || new Date(0);
+  const listings = await Listing.find({ _id: { $in: req.user.saved }, status: 'Sold', deleted: false, soldAt: { $gt: since } })
+    .sort({ soldAt: -1 }).limit(20).populate('seller', 'name isSample');
+  res.json({ listings: listings.map((l) => serializeListing(l, req.user)) });
+});
+
+router.post('/saved-sold/seen', requireAuth, async (req, res) => {
+  req.user.soldNoticesSeenAt = new Date();
+  await req.user.save();
+  res.json({ ok: true });
 });
 
 router.get('/price-suggestion', async (req, res) => {

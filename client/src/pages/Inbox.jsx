@@ -35,7 +35,7 @@ export default function Inbox() {
   const count = (r) => convs?.filter((c) => c.role === r && c.unread).length || 0;
 
   return (
-    <>
+    <div className={`msgpage ${activeId ? 'has-active' : ''}`}>
       <h1 style={{ marginBottom: 12 }}>Messages</h1>
       <div className={`inbox ${activeId ? 'has-active' : ''}`}>
         <div className="ilist">
@@ -73,7 +73,7 @@ export default function Inbox() {
             : <div className="cplace"><div><h3>Pick a conversation</h3><p className="small" style={{ marginTop: 4 }}>Chats where a buyer has waited more than 24 hours are marked in orange.</p></div></div>}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

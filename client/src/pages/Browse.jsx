@@ -12,7 +12,7 @@ export function ListingCard({ l, onSave }) {
   const nav = useNavigate();
   const open = () => nav(`/item/${l.id}`);
   return (
-    <article className="card" tabIndex={0} aria-label={`${l.title}, ${money(l.price)}`} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
+    <article className={`card ${l.status === 'Sold' ? 'is-sold' : ''}`} tabIndex={0} aria-label={`${l.title}, ${money(l.price)}`} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
       <div style={{ position: 'relative' }}>
         <Thumb listing={l} />
         <div className="tl">
@@ -27,7 +27,7 @@ export function ListingCard({ l, onSave }) {
         <span className="price">{money(l.price)}</span>
         <span className="title">{l.title}</span>
         <span className="meta">{l.cond} · {l.dist} mi · {l.area}</span>
-        <span className="meta">Seller moves out {fmtDate(l.moveout)}</span>
+        <span className="meta">{l.status === 'Sold' ? 'Sold. Unsave it to clear it from this list.' : `Seller moves out ${fmtDate(l.moveout)}`}</span>
       </div>
     </article>
   );
@@ -58,6 +58,18 @@ export default function Browse() {
   const [error, setError] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const toggleSave = useSaveToggle(setListings);
+  const [soldNotice, setSoldNotice] = useState([]);
+
+  // Tell the viewer when something they saved has sold since they last looked.
+  useEffect(() => {
+    if (!user) { setSoldNotice([]); return; }
+    api('/listings/saved-sold').then((r) => setSoldNotice(r.listings)).catch(() => {});
+  }, [user]);
+  const dismissSold = (showSaved) => {
+    setSoldNotice([]);
+    api('/listings/saved-sold/seen', { method: 'POST' }).catch(() => {});
+    if (showSaved) set({ saved: true });
+  };
 
   useEffect(() => { sessionStorage.setItem(KEY, JSON.stringify(f)); }, [f]);
   useEffect(() => {
@@ -130,6 +142,19 @@ export default function Browse() {
         <div className="active-chips">
           {chips.map(([k, t, rm]) => <button key={k} onClick={rm} aria-label={`Remove filter ${t}`}>{t}</button>)}
         </div>
+        {soldNotice.length > 0 && (
+          <div className="banner warn soldnote" role="status">
+            <Icon.alert />
+            <span style={{ flex: 1 }}>
+              <b>{soldNotice.length === 1 ? `“${soldNotice[0].title}” sold.` : `${soldNotice.length} items you saved sold.`}</b>{' '}
+              {soldNotice.length === 1 ? 'The seller marked an item you saved as sold.' : soldNotice.slice(0, 3).map((l) => `“${l.title}”`).join(', ') + (soldNotice.length > 3 ? ' and more.' : '.')}
+            </span>
+            <span className="row" style={{ gap: 6 }}>
+              {!f.saved && <button className="btn ghost sm" onClick={() => dismissSold(true)}>See saved items</button>}
+              <button className="btn text sm" onClick={() => dismissSold(false)}>Dismiss</button>
+            </span>
+          </div>
+        )}
         {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
         <div className="grid">
           {listings?.map((l) => <ListingCard key={l.id} l={l} onSave={toggleSave} />)}

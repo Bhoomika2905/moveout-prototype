@@ -7,7 +7,7 @@ MoveOut is a campus marketplace for UIUC students selling belongings before movi
 - **server/** — Node.js + Express REST API with MongoDB (users, listings, conversations, messages, reports).
   - Sign-up is limited to student email addresses ending in .edu.
   - Passwords hashed with bcrypt; sessions are short-lived JWTs in HTTP-only cookies that renew while you're active. Protected routes check that you own the listing or chat.
-  - Listing photos are stored by our own server (`server/uploads`).
+  - Listing photos are stored in MongoDB (a `photos` collection) and served at `/uploads/<name>`, so they survive restarts on hosts that wipe their disk. Photos from before this change can be copied in once with `npm run import-photos --prefix server`.
   - Live AI with Google Gemini (free tier, `gemini-3.5-flash-lite` by default): after adding a photo, the seller can press **Fill in with AI** to get a suggested title, description, category and condition, then choose **Use these suggestions** (every field stays editable) or dismiss them. Gemini also drafts the seller's reply in a chat. Nothing is published or sent until the user presses the button. If AI is off or fails, everything still works by hand.
   - Suggested price from comparable active and sold listings (median and middle half; widens to any condition when data is sparse; preset range marked "Low confidence" when there's almost none).
   - Reporting (3+ reports hides a listing), blocking, a daily message cap for new accounts, and a scam warning on messages that mention payment apps, codes or outside links.

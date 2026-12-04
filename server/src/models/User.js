@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true },
   saved: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Listing' }],
   blocked: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  soldNoticesSeenAt: Date, // saved items sold after this time are shown as a notice on Browse
   isSample: { type: Boolean, default: false }, // seeded sample sellers; they cannot log in
 }, { timestamps: true });
 
