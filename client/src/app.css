@@ -1,0 +1,8 @@
+/* Additions for the React app (the rest comes from the Part B prototype in styles.css). */
+.authbox{max-width:440px;margin:32px auto;display:flex;flex-direction:column;gap:14px}
+.authbox .field{display:flex;flex-direction:column;gap:6px}
+.authbox .err{color:var(--bad);font-size:.85rem}
+.me .btn{margin-left:4px}
+.search{flex:1}
+.msg .banner{max-width:420px}
+@media (max-width:1180px){.me .who{display:none}}
