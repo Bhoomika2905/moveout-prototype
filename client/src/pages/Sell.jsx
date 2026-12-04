@@ -213,7 +213,7 @@ function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onD
           <span className="small muted">AI suggests a title, description, category and condition from your photo. You decide whether to use them.</span></span>
         <button type="button" className="btn ai" onClick={onAsk} disabled={!enabled}><Icon.spark /> Fill in with AI</button>
       </div>
-      {!enabled && <span className="small muted">AI isn't switched on for this server yet (it needs a Gemini API key in server/.env). Fill in the form by hand for now.</span>}
+      {!enabled && <span className="small muted">AI suggestions aren't available right now. Fill in the form by hand.</span>}
       {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
     </div>
   );

@@ -158,7 +158,7 @@ export default function App() {
           <Route path="*" element={<div className="empty"><h3>Page not found</h3><Link className="btn" to="/browse">Back to Browse</Link></div>} />
         </Routes>
       </main>
-      <footer className="foot"><div className="wrap"><p>MoveOut · CS 409 by Team Stackers. Only students with a .edu email can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share codes.</p></div></footer>
+      <footer className="foot"><div className="wrap"><p>MoveOut · Only students with a .edu email can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share codes.</p></div></footer>
     </>
   );
 }
