@@ -27,6 +27,7 @@ export function serializeListing(l, viewer) {
     expired: l.moveout < todayISO(),
     hidden: l.reportCount >= config.reportHideThreshold,
     imageUrl: l.imageUrl || null,
+    imagePos: l.imageUrl && l.imagePos ? { x: l.imagePos.x, y: l.imagePos.y, zoom: l.imagePos.zoom, fit: l.imagePos.fit } : null,
     art: l.art || ART_FOR[l.cat] || 'rug',
     tone: l.tone || 1,
     aiFilled: l.aiFilled,
@@ -150,6 +151,14 @@ function validateListing(body, partial = false) {
     if (url !== null && !(typeof url === 'string' && /^\/uploads\/[a-f0-9]{32}\.(jpg|jpeg|png|webp|gif)$/.test(url))) {
       errors.imageUrl = 'That photo is not valid. Upload it again.';
     } else out.imageUrl = url || undefined;
+  }
+  if (has('imagePos')) {
+    const p = body.imagePos;
+    const inRange = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+    if (p === null) out.imagePos = undefined;
+    else if (p && typeof p === 'object' && inRange(p.x, 0, 100) && inRange(p.y, 0, 100) && inRange(p.zoom, 1, 3)) {
+      out.imagePos = { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, zoom: Math.round(p.zoom * 100) / 100, fit: Boolean(p.fit) };
+    } else errors.imagePos = 'That photo position is not valid. Reset it and try again.';
   }
   if (has('aiFilled')) out.aiFilled = Boolean(body.aiFilled);
   if (has('status')) {

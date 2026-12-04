@@ -12,6 +12,12 @@ const listingSchema = new mongoose.Schema({
   moveout: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }, // seller's move-out date, local YYYY-MM-DD
   status: { type: String, enum: STATUSES, default: 'Available' },
   imageUrl: String,
+  // How the photo sits in its 4:3 frame, chosen by the seller: the point of the photo to keep in view
+  // (x, y as 0-100 percent, like CSS object-position), a zoom from 1 to 3, or fit to show the whole photo.
+  imagePos: {
+    type: { x: Number, y: Number, zoom: Number, fit: Boolean, _id: false },
+    default: undefined,
+  },
   art: String, // illustration key used when there is no photo (seed data)
   tone: { type: Number, default: 1 },
   aiFilled: { type: Boolean, default: false },

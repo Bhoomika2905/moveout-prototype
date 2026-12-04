@@ -13,3 +13,17 @@
 .aisugg dd{margin:0}
 .bar.indeterminate i{width:35%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+
+/* Photo framing on the Sell page */
+.framer{display:flex;flex-direction:column;gap:8px}
+.framer-box{cursor:grab;touch-action:none;user-select:none;outline-offset:3px}
+.framer-box:active{cursor:grabbing}
+.framer-box.fit{cursor:default}
+.framer-box img{pointer-events:none}
+.framer-box:focus-visible{outline:2px solid var(--ink)}
+.framer-hint{position:absolute;white-space:nowrap;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(20,20,20,.62);color:#fff;font-size:12px;pointer-events:none;transition:opacity .2s}
+.framer-box:active .framer-hint{opacity:0}
+.framer-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.framer-zoom{display:flex;align-items:center;gap:8px}
+.framer-zoom input{width:120px}
+.framer-fit{display:inline-flex;align-items:center;gap:6px;cursor:pointer}

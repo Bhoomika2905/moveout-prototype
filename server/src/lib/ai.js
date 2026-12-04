@@ -6,6 +6,8 @@ import { CATS, CONDS } from './constants.js';
 // Google Gemini (free tier) powers two assists: suggesting a listing from one photo, and drafting a
 // seller's reply. Both only suggest text that the user reviews; nothing is published or sent automatically.
 const MODEL = config.geminiModel;
+// Google sometimes answers 503 "high demand" on the free tier. Then we try once more, on a second free model.
+const FALLBACK_MODEL = config.geminiFallbackModel;
 const TIMEOUT_MS = 45_000;
 
 const client = config.geminiKey ? new GoogleGenAI({ apiKey: config.geminiKey }) : null;
@@ -19,24 +21,38 @@ export class AIError extends Error {
   }
 }
 
-async function callGemini({ system, contents, schema }) {
+function generate(model, { system, contents, schema }, signal) {
+  return client.models.generateContent({
+    model,
+    contents,
+    config: {
+      systemInstruction: system,
+      abortSignal: signal,
+      ...(schema ? { responseMimeType: 'application/json', responseJsonSchema: schema } : {}),
+    },
+  });
+}
+
+const isBusy = (err) => err instanceof ApiError && [500, 503].includes(err.status);
+
+async function callGemini(req) {
   if (!client) throw new AIError('AI is not set up on this server. Fill in the details by hand.', 503);
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
   let response;
   try {
-    response = await client.models.generateContent({
-      model: MODEL,
-      contents,
-      config: {
-        systemInstruction: system,
-        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-        ...(schema ? { responseMimeType: 'application/json', responseJsonSchema: schema } : {}),
-      },
-    });
+    try {
+      response = await generate(MODEL, req, signal);
+    } catch (err) {
+      if (!isBusy(err) || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) throw err;
+      console.warn(`[ai] ${MODEL} is busy (${err.status}), trying ${FALLBACK_MODEL}`);
+      response = await generate(FALLBACK_MODEL, req, signal);
+    }
   } catch (err) {
     if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
       throw new AIError('The AI took too long to answer. Fill in the details by hand, or try again.', 504);
     }
     if (err instanceof ApiError) {
+      if (isBusy(err)) throw new AIError("Google's free AI is busy right now. Try again in a minute, or fill in the details by hand.", 503);
       if (err.status === 429) throw new AIError('The free AI limit was reached for now. Wait a minute and try again, or fill in the details by hand.', 503);
       if (err.status === 400 && /api key/i.test(err.message)) {
         console.error('[ai] Gemini rejected the API key. Check GEMINI_API_KEY in server/.env.');
@@ -63,7 +79,7 @@ async function callGemini({ system, contents, schema }) {
 const LISTING_SCHEMA = {
   type: 'object',
   properties: {
-    isSellableItem: { type: 'boolean', description: 'false if the photo does not show a physical item someone could sell' },
+    isSellableItem: { type: 'boolean', description: 'true if any physical object is shown, even in a simple or plain photo. false only when there is no object at all, e.g. a selfie, a landscape or a screenshot of text' },
     title: { type: 'string', description: 'Short listing title, at most 60 characters, e.g. "IKEA Linnmon desk, white"' },
     desc: { type: 'string', description: '2 to 3 plain sentences: what it is, approximate size, visible condition and flaws, anything included' },
     cat: { type: 'string', enum: CATS },
@@ -103,7 +119,7 @@ export async function listingFromPhoto(filePath, ext) {
   } catch {
     throw new AIError("The AI's answer couldn't be read. Fill in the details by hand.");
   }
-  if (!out.isSellableItem) {
+  if (!out.isSellableItem && !String(out.title || "").trim()) {
     throw new AIError("The AI couldn't find an item to sell in that photo. Try a clearer photo, or fill in the details by hand.", 422);
   }
   return {

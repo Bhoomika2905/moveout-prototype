@@ -11,6 +11,7 @@ export const Icon = {
   check: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5"><path d="M5 12l5 5 9-10" /></svg>,
   upload: () => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 4v12M7 9l5-5 5 5" /></svg>,
   search: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>,
+  move: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>,
   box: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>,
 };
 
@@ -27,9 +28,19 @@ const ARTS = {
   rug: <><rect x="12" y="28" width="76" height="46" rx="2" /><rect x="20" y="36" width="60" height="30" rx="1" className="h" /><rect x="29" y="44" width="42" height="14" rx="1" /></>,
 };
 
-export function Thumb({ listing, src, className = '', alt = '' }) {
+// CSS for a photo framed by the seller (see PhotoFramer on the Sell page). x/y pick the point of the
+// photo that stays in view, zoom enlarges around that point, and fit shows the whole photo.
+export function framingStyle(pos) {
+  if (!pos) return undefined;
+  if (pos.fit) return { objectFit: 'contain' };
+  const at = `${pos.x}% ${pos.y}%`;
+  return { objectPosition: at, transformOrigin: at, transform: pos.zoom > 1 ? `scale(${pos.zoom})` : undefined };
+}
+
+export function Thumb({ listing, src, pos, className = '', alt = '' }) {
   const img = src ?? listing?.imageUrl;
-  if (img) return <div className={`thumb ${className}`}><img src={img} alt={alt} /></div>;
+  const framing = framingStyle(pos ?? listing?.imagePos);
+  if (img) return <div className={`thumb ${className}`}><img src={img} alt={alt} style={framing} /></div>;
   return (
     <div className={`thumb tone${listing?.tone || 1} ${className}`}>
       <svg viewBox="0 0 100 100" className="art" aria-hidden="true"><g fill="currentColor">{ARTS[listing?.art] || ARTS.rug}</g></svg>

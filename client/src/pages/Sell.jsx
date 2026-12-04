@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, qs } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { AREAS, CATS, CONDS, COND_NOTE, addDays, todayISO, fmtDate } from '../constants.js';
-import { Icon, Thumb, useUI } from '../ui.jsx';
+import { Icon, framingStyle, useUI } from '../ui.jsx';
 import { ListingCard } from './Browse.jsx';
 
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
@@ -94,6 +94,80 @@ function PriceWarn({ price, sg }) {
   return null;
 }
 
+export const DEFAULT_FRAMING = { x: 50, y: 50, zoom: 1, fit: false };
+const isDefaultFraming = (p) => !p || (!p.fit && p.x === 50 && p.y === 50 && p.zoom === 1);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Lets the seller choose which part of the photo shows in the 4:3 frame used on cards and the item
+// page: drag the photo (or use the arrow keys), zoom in, or show the whole photo.
+function PhotoFramer({ src, pos, onChange }) {
+  const frame = useRef(null);
+  const img = useRef(null);
+  const drag = useRef(null);
+  const p = pos || DEFAULT_FRAMING;
+
+  // Turns a move of (dx, dy) screen pixels into a new focus point, so the photo follows the pointer.
+  const moveBy = (start, dx, dy) => {
+    const box = frame.current.getBoundingClientRect();
+    const nw = img.current.naturalWidth || box.width;
+    const nh = img.current.naturalHeight || box.height;
+    const cover = Math.max(box.width / nw, box.height / nh);
+    const spanX = box.width - nw * cover * start.zoom; // negative when the photo is wider than the frame
+    const spanY = box.height - nh * cover * start.zoom;
+    const x = Math.abs(spanX) < 1 ? start.x : clamp(start.x + (dx / spanX) * 100, 0, 100);
+    const y = Math.abs(spanY) < 1 ? start.y : clamp(start.y + (dy / spanY) * 100, 0, 100);
+    return { ...start, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  };
+
+  const onPointerDown = (e) => {
+    if (p.fit || e.button !== 0) return;
+    e.preventDefault();
+    frame.current.setPointerCapture(e.pointerId);
+    drag.current = { sx: e.clientX, sy: e.clientY, start: p };
+  };
+  const onPointerMove = (e) => {
+    if (!drag.current) return;
+    const d = drag.current;
+    onChange(moveBy(d.start, e.clientX - d.sx, e.clientY - d.sy));
+  };
+  const endDrag = () => { drag.current = null; };
+  const onKeyDown = (e) => {
+    const step = e.shiftKey ? 40 : 10;
+    const keys = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (p.fit || !keys[e.key]) return;
+    e.preventDefault();
+    onChange(moveBy(p, ...keys[e.key]));
+  };
+
+  return (
+    <div className="framer">
+      <div ref={frame} className={`thumb tone2 framer-box ${p.fit ? 'fit' : ''}`}
+        tabIndex={p.fit ? -1 : 0} role="group"
+        aria-label="Photo position. Drag the photo or use the arrow keys to move it."
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
+        onKeyDown={onKeyDown}>
+        <img ref={img} src={src} alt="Your item photo" draggable="false" style={framingStyle(p)} />
+        {!p.fit && <span className="framer-hint"><Icon.move /> Drag to move</span>}
+      </div>
+      <div className="framer-tools">
+        <label className="framer-zoom">
+          <span className="small">Zoom</span>
+          <input type="range" min="1" max="3" step="0.05" value={p.zoom} disabled={p.fit}
+            onChange={(e) => onChange({ ...p, zoom: Number(e.target.value) })} aria-label="Zoom" />
+        </label>
+        <label className="small framer-fit">
+          <input type="checkbox" checked={p.fit} onChange={(e) => onChange({ ...p, fit: e.target.checked })} /> Show the whole photo
+        </label>
+        <button type="button" className="btn text sm" disabled={isDefaultFraming(p)} onClick={() => onChange(DEFAULT_FRAMING)}>Reset</button>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>
+        {p.fit ? 'The whole photo shows, with plain space around it if it does not fill the frame.'
+          : 'Drag the photo up, down, left or right so your item is in the frame. Buyers see it framed this way.'}
+      </p>
+    </div>
+  );
+}
+
 // Shown above the form. With a photo, offers "Fill in with AI"; then shows the AI's suggestions
 // side by side for the seller to accept (into the editable form) or dismiss.
 function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onDismiss }) {
@@ -153,6 +227,7 @@ export default function Sell() {
   const [step, setStep] = useState(editId ? 'loading' : 'photo');
   const [f, setF] = useState(emptyForm);
   const [photo, setPhoto] = useState(null); // { url, preview }
+  const [framing, setFraming] = useState(DEFAULT_FRAMING);
   const [editing, setEditing] = useState(null); // listing being edited
   const [ai, setAi] = useState({}); // field -> true (from AI) / false (edited by you)
   const [aiNote, setAiNote] = useState('');
@@ -175,6 +250,7 @@ export default function Sell() {
       setEditing(l);
       setF({ title: l.title, desc: l.desc, cat: l.cat, cond: l.cond, price: String(l.price), area: l.area, moveout: l.moveout < todayISO() ? addDays(7) : l.moveout });
       setPhoto(l.imageUrl ? { url: l.imageUrl, preview: l.imageUrl } : null);
+      setFraming(l.imagePos || DEFAULT_FRAMING);
       setStep('review');
     }).catch((e) => { toast(e.message); nav('/mine'); });
   }, [editId, nav, toast]);
@@ -226,6 +302,7 @@ export default function Sell() {
     try {
       const { url } = await api('/uploads', { method: 'POST', form });
       setPhoto({ url, preview: url });
+      setFraming(DEFAULT_FRAMING);
       setSuggestion({ state: 'idle' });
       setAiError('');
       if (step === 'review') { toast('Photo updated. Your details were not changed.'); return; }
@@ -253,7 +330,7 @@ export default function Sell() {
       return;
     }
     setBusy(true);
-    const body = { ...f, price: Number(f.price), imageUrl: photo?.url || null, aiFilled: Object.keys(ai).length > 0 };
+    const body = { ...f, price: Number(f.price), imageUrl: photo?.url || null, imagePos: photo && !isDefaultFraming(framing) ? framing : null, aiFilled: Object.keys(ai).length > 0 };
     try {
       const { listing } = editing
         ? await api(`/listings/${editing.id}`, { method: 'PATCH', body })
@@ -276,7 +353,7 @@ export default function Sell() {
     ? <span className="pill ai"><Icon.spark /> Filled by AI</span>
     : <span className="pill edited">Edited by you</span>) : null);
   const err = (k) => errors[k] && <span className="err" id={`err-${k}`}>{errors[k]}</span>;
-  const preview = photo ? <Thumb src={photo.preview} className="tone2" alt="Your item photo" /> : <div className="thumb tone2"><span className="muted small">No photo added</span></div>;
+  const preview = photo ? <PhotoFramer src={photo.preview} pos={framing} onChange={setFraming} /> : <div className="thumb tone2"><span className="muted small">No photo added</span></div>;
 
   if (step === 'loading') return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
 
@@ -334,7 +411,7 @@ export default function Sell() {
           <div className="row">
             <label className="btn ghost sm" htmlFor="file2">{photo ? 'Replace photo' : 'Add a photo'}</label>
             <input type="file" id="file2" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => onFile(e.target.files[0])} />
-            {photo && <button type="button" className="btn text sm" onClick={() => { cancelAI(); setPhoto(null); }}>Remove photo</button>}
+            {photo && <button type="button" className="btn text sm" onClick={() => { cancelAI(); setPhoto(null); setFraming(DEFAULT_FRAMING); }}>Remove photo</button>}
           </div>
           <p className="photoerr" role="alert">{photoErr}</p>
           {!editing && <button className="btn text sm" onClick={restart} style={{ alignSelf: 'flex-start' }}>Start over</button>}
