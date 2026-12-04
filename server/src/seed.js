@@ -94,7 +94,7 @@ const rand = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return todayISO(d); };
 
-await mongoose.connect(config.mongoUri);
+await mongoose.connect(config.mongoUri, { dbName: config.mongoDb });
 const old = await User.find({ isSample: true }, { _id: 1 });
 const oldIds = old.map((u) => u._id);
 const oldListings = await Listing.find({ seller: { $in: oldIds } }, { _id: 1 });

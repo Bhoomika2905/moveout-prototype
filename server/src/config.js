@@ -14,6 +14,8 @@ export const config = {
   isProd,
   port: Number(process.env.PORT) || 4000,
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/moveout',
+  // Atlas connection strings often name no database; this keeps every environment on "moveout".
+  mongoDb: process.env.MONGODB_DB || 'moveout',
   jwtSecret,
   jwtTtlSeconds: 2 * 60 * 60, // short-lived session, renewed while the user is active
   clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),

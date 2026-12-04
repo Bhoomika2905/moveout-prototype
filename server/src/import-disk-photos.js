@@ -10,7 +10,7 @@ import { Listing } from './models/Listing.js';
 
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
 
-await mongoose.connect(config.mongoUri);
+await mongoose.connect(config.mongoUri, { dbName: config.mongoDb });
 let names = [];
 try { names = (await fs.readdir(UPLOAD_DIR)).filter((n) => PHOTO_NAME.test(n)); } catch { /* no folder */ }
 let added = 0;
