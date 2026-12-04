@@ -25,13 +25,13 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 | Requirement | Met? | Evidence |
 |---|---|---|
 | Team of 3–5, each person with a specific role | Team to confirm | Not recorded in the repository; enter on the form. |
-| Web application with a frontend | Yes | React app with 8 pages: Browse, item page, Sell (new and edit), Messages, My listings, Admin, Log in, Sign up (`client/src/App.jsx`). |
+| Web application with a frontend | Yes | React app with 9 pages: a landing page, Browse, item page, Sell (new and edit), Messages, My listings, Admin, Log in, Sign up (`client/src/App.jsx`). |
 | An API | Yes | REST API with 35 endpoints using GET, POST, PATCH and DELETE on resources (listings, conversations, messages, reports, users). Listed in the [README](../README.md#rest-api). Mounted in `server/src/app.js`. |
 | JavaScript backend | Yes | Node.js 22 and Express 5 (`server/src/`). |
 | At least one database | Yes | MongoDB Atlas through Mongoose, with 6 collections: users, listings, conversations, messages, photos and reports (`server/src/models/`). |
 | User authentication | Yes | Sign-up, log-in, log-out and the current user (`server/src/routes/auth.js`). bcrypt hashes; JWT in an HTTP-only cookie (`server/src/middleware/auth.js`). Rate-limited. Protected routes return 401. Only owners can edit (403). Admin-only routes return 404 to others. Pages that need an account send you to log in and back (`RequireUser` in `client/src/App.jsx`). |
-| Heuristic evaluation with at least one revision | Yes | The Part B prototype was checked against Nielsen's ten heuristics. 9 problems were revised in the final app (H1–H9). A re-check of the final app found 3 more, which were fixed and tested (F1–F3). 6 minor issues remain open, each with a planned fix. Every finding links to the Part B line that causes it and the final line that fixes it ([design-and-evaluation.md](design-and-evaluation.md#heuristic-evaluation)). |
-| Strong focus on design: UX, UI, responsiveness | Yes | See [design decisions](design-and-evaluation.md#design-decisions). Layout breakpoints at 1180, 900, 700 and 560 px, a phone menu, a one-pane chat on phones, dark mode, visible focus, a skip link, keyboard-operable dialogs and photo framing, and reduced-motion support (`client/src/styles.css`, `client/src/app.css`). |
+| Heuristic evaluation with at least one revision | Yes | The Part B prototype was checked against Nielsen's ten heuristics. 9 problems were revised in the final app (H1–H9). A re-check of the final app found 4 more, which were fixed and tested (F1–F4). 6 minor issues remain open, each with a planned fix. Every finding links to the Part B line that causes it and the final line that fixes it ([design-and-evaluation.md](design-and-evaluation.md#heuristic-evaluation)). |
+| Strong focus on design: UX, UI, responsiveness | Yes | See [design decisions](design-and-evaluation.md#design-decisions). A landing page with live listings and a working price check. Layout breakpoints at 1180, 900, 700 and 560 px, a phone menu, a one-pane chat on phones, dark mode, visible focus, a skip link, keyboard-operable dialogs and photo framing, and reduced-motion support (`client/src/styles.css`, `client/src/app.css`). |
 
 ### Part C deliverables
 
@@ -58,7 +58,12 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 - The React client builds with `vite build` without errors. Every server source file passes `node --check`.
 - The client's and server's `.edu` email rules agree on 9 test addresses. Before this branch, the sign-up form only accepted `@illinois.edu`.
 - This branch's client was served locally, reading live data with GET requests only. All other requests were blocked, so nothing was written. It was tested in a browser:
-  - "Back to results" returns to `/?q=desk` with the same 19 results (F1).
+  - The landing page loads the newest listings and a live price range. It has no sideways scrolling at 390, 700, 1024 and 1280 px. The phone menu reports `aria-expanded` and closes with Escape, a link or an outside click. Section links land below the sticky header. The skip link moves focus to the main content.
+  - Every piece of text on the landing, Browse, item, Log in and Sign up pages meets WCAG AA contrast in light and dark mode (F4).
+  - With reduced motion turned on, the landing page shows its finished illustrations and nothing moves.
+  - The landing page's search opens `/browse?q=desks` (19 results). Old `/?q=desks` links redirect there. The 404 page links to `/browse`.
+  - "Back to results" returns to `/browse?q=desk` with the same 19 results (F1).
+  - Logged-in navigation was checked with a session faked inside the browser, so nothing reached the server. Log-in goes to `/browse`. The landing page then shows **Open MoveOut**, Sell opens, and **Log out** returns to the landing page.
   - Cards are announced with their status, for example "…, $20, Pending" (F2).
   - Every Sell-form error is linked to its field (F3).
   - Sign-up with a gmail.com address now says "Use your student email address ending in .edu."
@@ -78,7 +83,7 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 | `GET /api/listings/price-suggestion?cat=Desks&cond=Good` | A range built from real comparable listings | `$35–$50` from 12 desks |
 | `GET /api/ai/status` | AI on | `{"enabled":true}` |
 
-- The live app was also checked in a browser while logged out:
+- The live app was also checked in a browser while logged out. These checks ran on the version deployed before this branch. After merging, `/` shows the landing page, Browse moves to `/browse`, and the `/?q=desks` link below redirects there.
 
 | Check | Result |
 |---|---|
@@ -95,10 +100,11 @@ Logged-in flows were not tested automatically, to avoid creating data in the liv
 
 Use a private window and two accounts with `.edu` emails (for example, two browsers).
 
-1. **Accounts:** sign up with a non-`.edu` email and confirm the error appears under the email field. Sign up with a `.edu` email. Log out, then log back in.
-2. **Browse:** search "desk", set the maximum price to $50, add a condition filter, then remove filters using the chips. Save an item and open its page.
-3. **Sell:** add a photo, drag to frame it, then press **Fill in with AI**. Use the suggestions, edit one field, and use the suggested price. Publish, then refresh and find the listing in Browse.
-4. **Messages:** from the second account, message the seller. In the first account, check the unread badge. Look at the AI draft, choose **Edit first**, then send. Confirm the buyer sees the reply and the "Seen" receipt.
-5. **My listings:** mark the item Pending, then Sold, then use Undo. Confirm a sold item leaves Browse, and that the buyer's saved list shows the sold notice.
-6. **Safety and admin:** report a listing. With an account listed in `ADMIN_EMAILS`, open **Admin**, then remove the listing and restore it.
-7. **Layout and keyboard:** check a phone width (menu button, filters, one-pane chat) and dark mode. Tab through Sell, using the arrow keys on the photo framer, and press Escape to close a dialog.
+1. **Landing page:** open the live address. Check that the newest listings and the price check load, try the menu at phone width, then press **Browse listings**.
+2. **Accounts:** sign up with a non-`.edu` email and confirm the error appears under the email field. Sign up with a `.edu` email. Log out, then log back in.
+3. **Browse:** search "desk", set the maximum price to $50, add a condition filter, then remove filters using the chips. Save an item and open its page.
+4. **Sell:** add a photo, drag to frame it, then press **Fill in with AI**. Use the suggestions, edit one field, and use the suggested price. Publish, then refresh and find the listing in Browse.
+5. **Messages:** from the second account, message the seller. In the first account, check the unread badge. Look at the AI draft, choose **Edit first**, then send. Confirm the buyer sees the reply and the "Seen" receipt.
+6. **My listings:** mark the item Pending, then Sold, then use Undo. Confirm a sold item leaves Browse, and that the buyer's saved list shows the sold notice.
+7. **Safety and admin:** report a listing. With an account listed in `ADMIN_EMAILS`, open **Admin**, then remove the listing and restore it.
+8. **Layout and keyboard:** check a phone width (menu button, filters, one-pane chat) and dark mode. Tab through Sell, using the arrow keys on the photo framer, and press Escape to close a dialog.

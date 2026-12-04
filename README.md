@@ -11,8 +11,9 @@ CS 409 final project by Team Stackers.
 
 ## What you can do
 
+- **Start on the landing page** (`/`). It explains MoveOut and shows the newest listings and a working price check. The app itself starts at Browse (`/browse`).
 - **Sign up and log in** with a school email address that ends in `.edu`. Most pages work without an account. You need one to post, save items or send messages.
-- **Browse and search.** Results update as you type. Filter by category, maximum price, condition and pickup distance. Sort by newest, price or distance. Sold, expired, hidden and removed listings are left out.
+- **Browse and search** (`/browse`). Results update as you type. Filter by category, maximum price, condition and pickup distance. Sort by newest, price or distance. Sold, expired, hidden and removed listings are left out.
 - **Sell an item.** Add a photo and frame it, then fill in the details yourself or press **Fill in with AI**. Google Gemini suggests a title, description, category and condition. You choose whether to use them, and every field stays editable. A suggested price range comes from similar listings on MoveOut. Nothing is posted until you press **Publish listing**.
 - **Message the seller.** Each buyer has a real two-person chat with the seller, with unread badges and "Seen" receipts. Sellers can ask Gemini to draft a reply. The draft is never sent until the seller presses Send.
 - **Manage your listings.** Mark items Available, Pending or Sold, with Undo. You can also edit or delete listings, and see which buyers are waiting for a reply. A listing hides itself after the seller's move-out date.
@@ -23,7 +24,7 @@ CS 409 final project by Team Stackers.
 
 | Part | Technology |
 |---|---|
-| Frontend | React 19, React Router 7, Vite (`client/`) |
+| Frontend | React 19, React Router 7, Vite (`client/`). Motion animates the landing page only. |
 | Backend | Node.js 22, Express 5 REST API (`server/`) |
 | Database | MongoDB through Mongoose, hosted on MongoDB Atlas |
 | Authentication | bcrypt password hashes; signed JWT in an HTTP-only, SameSite=Lax cookie (2-hour session, renewed while active) |

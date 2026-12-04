@@ -104,6 +104,15 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 
 *Heuristics:* consistency and standards; aesthetic and minimalist design; flexibility and efficiency of use. (`client/src/styles.css`, `app.css`, `ui.jsx`, `App.jsx`)
 
+### 11. A front page that shows the real product
+
+- Visitors arrive at a landing page at `/`. It says what MoveOut does in one sentence and offers a search box, **Browse listings** and **Sell an item** straight away. Browse moved to `/browse`, and old `/?q=` links redirect there.
+- The listings and the price check on the page are live: the newest real listings with category chips, and the same price range the Sell page shows. The illustrations show real features in the app's own words, such as the AI draft labels and the scam warning.
+- The animations follow one item from a packed box to a buyer's message. Each one finishes within 5 seconds, and none run when the visitor prefers reduced motion. The animation library (Motion) loads only on this page, so the app pages stay smaller.
+- Below 900 px the links move behind a **Menu** button that reports `aria-expanded` and closes with Escape. Section links land below the sticky header.
+
+*Heuristics:* match between system and the real world; aesthetic and minimalist design; recognition rather than recall. (`client/src/pages/Landing.jsx`, `client/src/landing.css`)
+
 ### Trade-offs
 
 - New messages arrive by polling every 4 seconds rather than through WebSockets. This is simpler to host on Render and fast enough for arranging pickups.
@@ -133,7 +142,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | | Count |
 |---|---|
 | Problems found in Part B and **revised** in the final app | 9 (H1–H9) |
-| Problems found in the final app and **fixed before submission** | 3 (F1–F3) |
+| Problems found in the final app and **fixed before submission** | 4 (F1–F4) |
 | Problems still open, with a planned fix | 6 |
 | Part B strengths that were kept | 5 |
 
@@ -151,6 +160,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | F1 | "Back to results" loses the buyer's search | User control and freedom; Recognition rather than recall | 2 | Fixed |
 | F2 | Screen readers don't hear a card's Pending or Sold status | Visibility of system status; WCAG 4.1.2 | 2 | Fixed |
 | F3 | Sell-form errors aren't linked to most fields | Help users recognize and recover from errors; WCAG 3.3.1 | 2 | Fixed |
+| F4 | AI buttons, red buttons and the unread badge are hard to read in dark mode | Consistency and standards; WCAG 1.4.3 | 2 | Fixed |
 
 ### Revisions from Part B
 
@@ -187,7 +197,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The file input is visually hidden but can take focus, and the drop zone shows a focus ring ([Sell.jsx:376](../client/src/pages/Sell.jsx#L376)).
   - Dialogs keep Tab inside ([ui.jsx:98](../client/src/ui.jsx#L98)), are named by their heading ([ui.jsx:112](../client/src/ui.jsx#L112)) and return focus when they close ([ui.jsx:107](../client/src/ui.jsx#L107)).
   - The report box has a label ([ui.jsx:129](../client/src/ui.jsx#L129)).
-  - Every page starts with a "Skip to main content" link ([App.jsx:139](../client/src/App.jsx#L139)).
+  - Every page starts with a "Skip to main content" link ([App.jsx:139](../client/src/App.jsx#L144)).
 - **Live:** press Tab on the [home page](https://moveout-prototype.onrender.com/) to reveal the skip link.
 
 #### H4. "Report or block" can't block anyone (severity 3)
@@ -212,7 +222,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - Because every seller showed the same signals, buyers couldn't tell real ones from decoration.
 - **Revision:**
   - Real accounts, with a `.edu` sign-up rule checked by the server ([auth.js:19](../server/src/routes/auth.js#L19)).
-  - The header shows who is signed in, with **Log out** ([App.jsx:103](../client/src/App.jsx#L103)), or **Log in** and **Sign up**.
+  - The header shows who is signed in, with **Log out** ([App.jsx:103](../client/src/App.jsx#L106)), or **Log in** and **Sign up**.
   - The seller line states only what is known: "Student with a .edu email" or "Sample seller (seed data)" ([Detail.jsx:123](../client/src/pages/Detail.jsx#L123)).
   - The reply-time claim is gone.
 - **Live:** an [item page](https://moveout-prototype.onrender.com/item/6b1249c03797032965d0d579) shows "Student with a .edu email" and "Log in with your .edu email to message …". (This is sample data, so the item may change.)
@@ -234,7 +244,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The header badge counted only chats where you were the seller ([L539](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L539)).
   - "Sending… → Sent" was a fixed 800 ms timer ([L1001](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L1001)), not a real state.
 - **Revision:**
-  - The badge counts unread chats for buyers and sellers, and refreshes every 15 seconds ([App.jsx:15](../client/src/App.jsx#L15), [conversations.js:53](../server/src/routes/conversations.js#L53)).
+  - The badge counts unread chats for buyers and sellers, and refreshes every 15 seconds ([App.jsx:15](../client/src/App.jsx#L18), [conversations.js:53](../server/src/routes/conversations.js#L53)).
   - "Seen" uses the other person's real read time ([conversations.js:136](../server/src/routes/conversations.js#L136), [Inbox.jsx:229](../client/src/pages/Inbox.jsx#L229)).
 - **Live:** log in with two accounts and message between them in [Messages](https://moveout-prototype.onrender.com/messages).
 
@@ -254,7 +264,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - Its search box needed at least 200 px ([L71](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L71)), and the inbox was at least 600 px tall ([L239](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L239)).
   - Measured at 375 × 667, the header was 257 px (38% of the screen). An open chat showed only 38 px of conversation.
 - **Revision:**
-  - Below 900 px, the links and account move behind a **Menu** button ([App.jsx:83](../client/src/App.jsx#L83), [app.css:36](../client/src/app.css#L36)). It reports `aria-expanded` and closes with Escape.
+  - Below 900 px, the links and account move behind a **Menu** button ([App.jsx:83](../client/src/App.jsx#L86), [app.css:36](../client/src/app.css#L36)). It reports `aria-expanded` and closes with Escape.
   - Messages fits the space under the header and shows one pane at a time on phones.
   - On the live site at 375 × 667, the header measured 109 px (16%). At 390 px there was no sideways scrolling.
 - **Live:** open the [home page](https://moveout-prototype.onrender.com/) on a phone.
@@ -269,7 +279,7 @@ These came up when the final app was re-checked with the same heuristics. They w
   - Part B returned to the same search ([L633](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L633)). The React version linked to `/`, which dropped `?q=`.
   - A buyer who searched "desk" and opened an item came back to all 74 listings and had to retype the search.
 - **Fix:** Browse passes the current search to the item page, and "Back to results" returns to it ([Browse.jsx:15](../client/src/pages/Browse.jsx#L15), [Detail.jsx:13](../client/src/pages/Detail.jsx#L13), [Detail.jsx:102](../client/src/pages/Detail.jsx#L102)). An item page opened directly still goes back to Browse.
-- **Tested:** search "desk" (19 results) → open an item → **Back to results** → `/?q=desk`, with "desk" in the search box and the same 19 results.
+- **Tested:** search "desk" (19 results) → open an item → **Back to results** → `/browse?q=desk`, with "desk" in the search box and the same 19 results.
 
 #### F2. Screen readers don't hear a card's Pending or Sold status (severity 2)
 
@@ -282,6 +292,12 @@ These came up when the final app was re-checked with the same heuristics. They w
 - **Problem:** errors were shown next to each field, but only the title was linked to its message. Screen readers didn't announce the category, pickup area, condition, price or date errors.
 - **Fix:** every field with an error gets `aria-invalid` and `aria-describedby`, pointing at its message ([Sell.jsx:357](../client/src/pages/Sell.jsx#L357)).
 - **Tested:** submitting an empty form links the title, category, pickup area, condition and price fields to their messages, and focus moves to the title. A past move-out date links the date field to "This date has already passed. Pick today or later."
+
+#### F4. AI buttons, red buttons and the unread badge are hard to read in dark mode (severity 2)
+
+- **Problem:** in dark mode, **Fill in with AI**, **Use these suggestions**, **Use $40**, the red buttons (**Delete listing**, **Send report**, **Remove listing**) and the unread badge kept white text on light purple or light red, at about 2.2–2.4:1 contrast. The green buttons already switched to dark text in dark mode.
+- **Fix:** the purple and red colors now have matching text colors that switch with the theme, like the green one ([styles.css:6](../client/src/styles.css#L6), [styles.css:74](../client/src/styles.css#L74)).
+- **Tested:** a contrast check of every piece of text on the landing, Browse, item, Log in and Sign up pages, in light and dark mode, found nothing below 4.5:1 (3:1 for large text).
 
 ### Still open
 
@@ -327,4 +343,6 @@ We evaluated the Part B prototype against Nielsen's ten heuristics and revised 9
 - "Report or block" couldn't block anyone.
 - The phone header covered 38% of the screen.
 
-We also removed signals that weren't true, such as "Verified" on every seller. Re-checking the final app found 3 more problems, which we fixed: a lost search on "Back to results", and two screen-reader gaps. Six minor issues remain, each with a planned fix.
+We also removed signals that weren't true, such as "Verified" on every seller. Re-checking the final app found 4 more problems, which we fixed: a lost search on "Back to results", two screen-reader gaps and hard-to-read buttons in dark mode. Six minor issues remain, each with a planned fix.
+
+A landing page explains MoveOut and shows live listings and a working price check before visitors open the app.
