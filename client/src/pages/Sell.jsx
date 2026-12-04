@@ -353,6 +353,8 @@ export default function Sell() {
     ? <span className="pill ai"><Icon.spark /> Filled by AI</span>
     : <span className="pill edited">Edited by you</span>) : null);
   const err = (k) => errors[k] && <span className="err" id={`err-${k}`}>{errors[k]}</span>;
+  // Ties a field to its error message, so screen readers announce "invalid" and read the message.
+  const invalid = (k) => (errors[k] ? { 'aria-invalid': 'true', 'aria-describedby': `err-${k}` } : {});
   const preview = photo ? <PhotoFramer src={photo.preview} pos={framing} onChange={setFraming} /> : <div className="thumb tone2"><span className="muted small">No photo added</span></div>;
 
   if (step === 'loading') return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
@@ -426,7 +428,7 @@ export default function Sell() {
                 : <div className="banner info"><Icon.alert /><span>Fill in the details below. Nothing is posted until you press Publish.</span></div>}
           <div className={`field ${errors.title ? 'invalid' : ''}`}>
             <label htmlFor="f-title">Title {chip('title')}</label>
-            <input className="input" id="f-title" value={f.title} maxLength={70} placeholder="e.g. Wooden study desk with drawer" onChange={(e) => set('title', e.target.value)} aria-invalid={errors.title ? 'true' : undefined} aria-describedby={errors.title ? 'err-title' : undefined} />{err('title')}
+            <input className="input" id="f-title" value={f.title} maxLength={70} placeholder="e.g. Wooden study desk with drawer" onChange={(e) => set('title', e.target.value)} {...invalid('title')} />{err('title')}
           </div>
           <div className="field">
             <label htmlFor="f-desc">Description {chip('desc')}</label>
@@ -435,16 +437,16 @@ export default function Sell() {
           <div className="two">
             <div className={`field ${errors.cat ? 'invalid' : ''}`}>
               <label htmlFor="f-cat">Category {chip('cat')}</label>
-              <select id="f-cat" value={f.cat} onChange={(e) => set('cat', e.target.value)}><option value="">Choose a category</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select>{err('cat')}
+              <select id="f-cat" value={f.cat} onChange={(e) => set('cat', e.target.value)} {...invalid('cat')}><option value="">Choose a category</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select>{err('cat')}
             </div>
             <div className={`field ${errors.area ? 'invalid' : ''}`}>
               <label htmlFor="f-area">Pickup area</label>
-              <select id="f-area" value={f.area} onChange={(e) => set('area', e.target.value)}><option value="">Where buyers pick up</option>{Object.keys(AREAS).map((a) => <option key={a}>{a}</option>)}</select>{err('area')}
+              <select id="f-area" value={f.area} onChange={(e) => set('area', e.target.value)} {...invalid('area')}><option value="">Where buyers pick up</option>{Object.keys(AREAS).map((a) => <option key={a}>{a}</option>)}</select>{err('area')}
             </div>
           </div>
           <div className={`field ${errors.cond ? 'invalid' : ''}`}>
             <span className="lab" id="lab-cond">Condition {chip('cond')}</span>
-            <div className="seg" role="radiogroup" aria-labelledby="lab-cond">
+            <div className="seg" role="radiogroup" aria-labelledby="lab-cond" {...invalid('cond')}>
               {CONDS.map((c) => <label key={c}><input type="radio" name="cond" value={c} checked={f.cond === c} onChange={() => set('cond', c)} />{c}</label>)}
             </div>
             <span className="hint">{f.cond ? COND_NOTE[f.cond] : 'Pick the closest match.'}</span>{err('cond')}
@@ -453,13 +455,13 @@ export default function Sell() {
             <label htmlFor="f-price">Your price</label>
             <Suggestion cat={f.cat} cond={f.cond} price={f.price} excludeId={editing?.id} onUse={(v) => set('price', v)} />
             <div className="money" style={{ maxWidth: 180 }}><span>$</span>
-              <input className="input" id="f-price" inputMode="numeric" value={f.price} placeholder="0" onChange={(e) => set('price', e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} aria-invalid={errors.price ? 'true' : undefined} />
+              <input className="input" id="f-price" inputMode="numeric" value={f.price} placeholder="0" onChange={(e) => set('price', e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} {...invalid('price')} />
             </div>
             <span className="hint">You set the final price. Enter 0 to list it free.</span>{err('price')}
           </div>
           <div className={`field ${errors.moveout ? 'invalid' : ''}`} style={{ maxWidth: 260 }}>
             <label htmlFor="f-moveout">Your move-out date</label>
-            <input className="input" type="date" id="f-moveout" min={todayISO()} value={f.moveout} onChange={(e) => set('moveout', e.target.value)} />
+            <input className="input" type="date" id="f-moveout" min={todayISO()} value={f.moveout} onChange={(e) => set('moveout', e.target.value)} {...invalid('moveout')} />
             <span className="hint">After this date the listing hides itself from Browse.</span>{err('moveout')}
           </div>
           <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>

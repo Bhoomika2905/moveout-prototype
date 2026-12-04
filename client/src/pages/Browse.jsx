@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, qs } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { CATS, CONDS, money, fmtDate } from '../constants.js';
@@ -10,9 +10,13 @@ const KEY = 'moveout.filters';
 
 export function ListingCard({ l, onSave }) {
   const nav = useNavigate();
-  const open = () => nav(`/item/${l.id}`);
+  const { pathname, search } = useLocation();
+  // Opened from Browse, the item page's "Back to results" returns to this same search.
+  const open = () => nav(`/item/${l.id}`, { state: pathname === '/' ? { back: `/${search}` } : undefined });
+  // Screen readers hear the status too, not just the title and price.
+  const label = [l.title, money(l.price), l.status !== 'Available' && l.status, l.mine && 'your listing'].filter(Boolean).join(', ');
   return (
-    <article className={`card ${l.status === 'Sold' ? 'is-sold' : ''}`} tabIndex={0} aria-label={`${l.title}, ${money(l.price)}`} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
+    <article className={`card ${l.status === 'Sold' ? 'is-sold' : ''}`} tabIndex={0} aria-label={label} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
       <div style={{ position: 'relative' }}>
         <Thumb listing={l} />
         <div className="tl">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { COND_NOTE, money, fmtDate, ago, initials } from '../constants.js';
@@ -10,6 +10,7 @@ export default function Detail() {
   const { user } = useAuth();
   const { toast, report } = useUI();
   const nav = useNavigate();
+  const back = useLocation().state?.back || '/'; // the Browse search this item was opened from
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -98,7 +99,7 @@ export default function Detail() {
 
   return (
     <>
-      <Link className="back" to="/"><Icon.back /> Back to results</Link>
+      <Link className="back" to={back}><Icon.back /> Back to results</Link>
       <div className="detail">
         <div className="gallery"><Thumb listing={l} alt={l.title} /></div>
         <div className="dinfo">
