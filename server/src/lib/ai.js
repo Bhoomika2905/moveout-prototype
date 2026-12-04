@@ -1,16 +1,14 @@
 import fs from 'node:fs/promises';
-import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI, ApiError } from '@google/genai';
 import { config } from '../config.js';
 import { CATS, CONDS } from './constants.js';
 
-// Claude powers two assists: filling a listing from one photo, and drafting a seller's reply.
-// Both only pre-fill text that the user reviews; nothing is published or sent automatically.
-const MODEL = 'claude-opus-5-5';
+// Google Gemini (free tier) powers two assists: suggesting a listing from one photo, and drafting a
+// seller's reply. Both only suggest text that the user reviews; nothing is published or sent automatically.
+const MODEL = config.geminiModel;
 const TIMEOUT_MS = 45_000;
 
-const client = config.anthropicKey
-  ? new Anthropic({ apiKey: config.anthropicKey, timeout: TIMEOUT_MS, maxRetries: 1 })
-  : null;
+const client = config.geminiKey ? new GoogleGenAI({ apiKey: config.geminiKey }) : null;
 
 export const aiEnabled = Boolean(client);
 
@@ -21,40 +19,44 @@ export class AIError extends Error {
   }
 }
 
-// Server-side fallback: if a request is declined by a safety classifier, the API
-// re-runs it on a fallback model inside the same call.
-const FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
-
-async function callClaude(params) {
+async function callGemini({ system, contents, schema }) {
   if (!client) throw new AIError('AI is not set up on this server. Fill in the details by hand.', 503);
   let response;
   try {
-    response = await client.beta.messages.create({ model: MODEL, ...FALLBACK, ...params });
+    response = await client.models.generateContent({
+      model: MODEL,
+      contents,
+      config: {
+        systemInstruction: system,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        ...(schema ? { responseMimeType: 'application/json', responseJsonSchema: schema } : {}),
+      },
+    });
   } catch (err) {
-    if (err instanceof Anthropic.APIConnectionTimeoutError) {
-      throw new AIError('Claude took too long to answer. Fill in the details by hand, or try again.', 504);
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new AIError('The AI took too long to answer. Fill in the details by hand, or try again.', 504);
     }
-    if (err instanceof Anthropic.RateLimitError) {
-      throw new AIError('Claude is busy right now. Try again in a minute, or fill in the details by hand.', 503);
-    }
-    if (err instanceof Anthropic.AuthenticationError) {
-      console.error('[ai] The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in server/.env.');
-      throw new AIError('AI is not available right now. Fill in the details by hand.', 503);
-    }
-    if (err instanceof Anthropic.APIError) {
-      console.error('[ai] Claude API error', err.status, err.message);
+    if (err instanceof ApiError) {
+      if (err.status === 429) throw new AIError('The free AI limit was reached for now. Wait a minute and try again, or fill in the details by hand.', 503);
+      if (err.status === 400 && /api key/i.test(err.message)) {
+        console.error('[ai] Gemini rejected the API key. Check GEMINI_API_KEY in server/.env.');
+        throw new AIError('AI is not available right now. Fill in the details by hand.', 503);
+      }
+      if (err.status === 401 || err.status === 403) {
+        console.error('[ai] Gemini rejected the API key. Check GEMINI_API_KEY in server/.env.');
+        throw new AIError('AI is not available right now. Fill in the details by hand.', 503);
+      }
+      console.error('[ai] Gemini API error', err.status, err.message);
       throw new AIError('AI is not available right now. Fill in the details by hand.');
     }
-    if (err instanceof Anthropic.APIConnectionError) {
-      throw new AIError("Couldn't reach Claude. Check the server's internet connection, or fill in the details by hand.");
-    }
-    throw err;
+    console.error('[ai] could not reach Gemini', err?.message);
+    throw new AIError("Couldn't reach the AI service. Check the internet connection, or fill in the details by hand.");
   }
-  if (response.stop_reason === 'refusal') {
-    throw new AIError("Claude couldn't help with this one. Fill in the details by hand.", 422);
+  if (response.promptFeedback?.blockReason) {
+    throw new AIError("The AI couldn't help with this one. Fill in the details by hand.", 422);
   }
-  const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-  if (!text) throw new AIError('Claude returned an empty answer. Fill in the details by hand.');
+  const text = (response.text || '').trim();
+  if (!text) throw new AIError('The AI returned an empty answer. Fill in the details by hand.');
   return text;
 }
 
@@ -84,15 +86,14 @@ export async function listingFromPhoto(filePath, ext) {
   const mediaType = MEDIA_TYPES[ext.toLowerCase()];
   if (!mediaType) throw new AIError('That photo type is not supported.', 400);
   const data = (await fs.readFile(filePath)).toString('base64');
-  const text = await callClaude({
-    max_tokens: 4000,
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: LISTING_SCHEMA } },
+  const text = await callGemini({
     system: LISTING_SYSTEM,
-    messages: [{
+    schema: LISTING_SCHEMA,
+    contents: [{
       role: 'user',
-      content: [
-        { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
-        { type: 'text', text: 'Write the MoveOut listing fields for the item in this photo.' },
+      parts: [
+        { inlineData: { mimeType: mediaType, data } },
+        { text: 'Write the MoveOut listing fields for the item in this photo.' },
       ],
     }],
   });
@@ -100,10 +101,10 @@ export async function listingFromPhoto(filePath, ext) {
   try {
     out = JSON.parse(text);
   } catch {
-    throw new AIError("Claude's answer couldn't be read. Fill in the details by hand.");
+    throw new AIError("The AI's answer couldn't be read. Fill in the details by hand.");
   }
   if (!out.isSellableItem) {
-    throw new AIError("Claude couldn't find an item to sell in that photo. Try a clearer photo, or fill in the details by hand.", 422);
+    throw new AIError("The AI couldn't find an item to sell in that photo. Try a clearer photo, or fill in the details by hand.", 422);
   }
   return {
     title: String(out.title).slice(0, 70),
@@ -138,14 +139,9 @@ export async function draftReply({ listing, sellerName, buyerName, messages }) {
     `Seller moves out: ${listing.moveout}`,
     `Description: ${listing.desc || '(none)'}`,
   ].join('\n');
-  const text = await callClaude({
-    max_tokens: 4000,
-    output_config: { effort: 'low' },
+  const text = await callGemini({
     system: DRAFT_SYSTEM,
-    messages: [{
-      role: 'user',
-      content: `<listing>\n${listingFacts}\n</listing>\n\n<chat>\n${transcript}\n</chat>\n\nDraft the seller's next message.`,
-    }],
+    contents: [{ role: 'user', parts: [{ text: `<listing>\n${listingFacts}\n</listing>\n\n<chat>\n${transcript}\n</chat>\n\nDraft the seller's next message.` }] }],
   });
   return text.slice(0, 1200);
 }

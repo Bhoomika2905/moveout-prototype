@@ -17,7 +17,8 @@ export const config = {
   jwtSecret,
   jwtTtlSeconds: 2 * 60 * 60, // short-lived session, renewed while the user is active
   clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),
-  anthropicKey: process.env.ANTHROPIC_API_KEY || '',
+  geminiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT) || 587,

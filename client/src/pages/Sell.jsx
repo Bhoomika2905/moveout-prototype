@@ -10,7 +10,7 @@ const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 const MAX_DIM = 1280;
 const emptyForm = () => ({ title: '', desc: '', cat: '', cond: '', price: '', area: '', moveout: addDays(14) });
 
-// Shrinks a photo in the browser before upload: faster uploads and a smaller image for Claude.
+// Shrinks a photo in the browser before upload: faster uploads and a smaller image for the AI.
 function shrinkPhoto(file) {
   return new Promise((resolve, reject) => {
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return reject(new Error('That file type is not supported. Choose a JPG, PNG, WebP or GIF photo.'));
@@ -94,7 +94,7 @@ function PriceWarn({ price, sg }) {
   return null;
 }
 
-// Shown above the form. With a photo, offers "Fill in with AI"; then shows Claude's suggestions
+// Shown above the form. With a photo, offers "Fill in with AI"; then shows the AI's suggestions
 // side by side for the seller to accept (into the editable form) or dismiss.
 function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onDismiss }) {
   if (!photo) {
@@ -104,7 +104,7 @@ function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onD
     return (
       <div className="aipanel" aria-live="polite">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <b><Icon.spark /> Claude is looking at your photo…</b>
+          <b><Icon.spark /> AI is looking at your photo…</b>
           <button type="button" className="btn text sm" onClick={onDismiss}>Cancel</button>
         </div>
         <div className="bar indeterminate"><i /></div>
@@ -136,10 +136,10 @@ function AIPanel({ enabled, photo, suggestion, error, used, onAsk, onAccept, onD
     <div className="aipanel">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span><b><Icon.spark /> {used ? 'Want new suggestions?' : 'Let AI fill in the form'}</b><br />
-          <span className="small muted">Claude suggests a title, description, category and condition from your photo. You decide whether to use them.</span></span>
+          <span className="small muted">AI suggests a title, description, category and condition from your photo. You decide whether to use them.</span></span>
         <button type="button" className="btn ai" onClick={onAsk} disabled={!enabled}><Icon.spark /> Fill in with AI</button>
       </div>
-      {!enabled && <span className="small muted">AI isn't switched on for this server yet (it needs an Anthropic API key in server/.env). Fill in the form by hand for now.</span>}
+      {!enabled && <span className="small muted">AI isn't switched on for this server yet (it needs a Gemini API key in server/.env). Fill in the form by hand for now.</span>}
       {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
     </div>
   );
@@ -154,7 +154,7 @@ export default function Sell() {
   const [f, setF] = useState(emptyForm);
   const [photo, setPhoto] = useState(null); // { url, preview }
   const [editing, setEditing] = useState(null); // listing being edited
-  const [ai, setAi] = useState({}); // field -> true (from Claude) / false (edited by you)
+  const [ai, setAi] = useState({}); // field -> true (from AI) / false (edited by you)
   const [aiNote, setAiNote] = useState('');
   const [aiError, setAiError] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -187,7 +187,7 @@ export default function Sell() {
     if (errors[k]) setErrors((e) => { const n = { ...e }; delete n[k]; return n; });
   };
 
-  // The AI button: Claude reads the photo and suggests the main fields. Nothing changes in the
+  // The AI button: Gemini reads the photo and suggests the main fields. Nothing changes in the
   // form until the seller presses "Use these suggestions", and every field stays editable after.
   const askAI = async () => {
     if (!photo) return;
@@ -273,7 +273,7 @@ export default function Sell() {
   };
 
   const chip = (k) => (k in ai ? (ai[k]
-    ? <span className="pill ai"><Icon.spark /> Filled by Claude</span>
+    ? <span className="pill ai"><Icon.spark /> Filled by AI</span>
     : <span className="pill edited">Edited by you</span>) : null);
   const err = (k) => errors[k] && <span className="err" id={`err-${k}`}>{errors[k]}</span>;
   const preview = photo ? <Thumb src={photo.preview} className="tone2" alt="Your item photo" /> : <div className="thumb tone2"><span className="muted small">No photo added</span></div>;
@@ -286,7 +286,7 @@ export default function Sell() {
         <Stepper step={step} />
         <div style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div><h1>Sell an item</h1><p className="muted" style={{ marginTop: 6 }}>Add one photo, then fill in the details{aiEnabled ? ' yourself or with AI help' : ''}. Nothing is posted until you press Publish.</p></div>
-          {aiEnabled && <div className="banner ai"><Icon.spark /><span>After you add a photo, press <b>Fill in with AI</b> and Claude suggests the title, description, category and condition. You choose whether to use them.</span></div>}
+          {aiEnabled && <div className="banner ai"><Icon.spark /><span>After you add a photo, press <b>Fill in with AI</b> and AI suggests the title, description, category and condition. You choose whether to use them.</span></div>}
           <label className={`drop ${over ? 'over' : ''}`} htmlFor="file"
             onDragEnter={(e) => { e.preventDefault(); setOver(true); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }}
             onDragLeave={(e) => { e.preventDefault(); setOver(false); }}
@@ -345,7 +345,7 @@ export default function Sell() {
           {!editing && <AIPanel enabled={aiEnabled} photo={photo} suggestion={suggestion} error={aiError} used={Object.keys(ai).length > 0}
             onAsk={askAI} onAccept={acceptSuggestion} onDismiss={cancelAI} />}
           {editing ? null
-            : Object.keys(ai).length ? <div className="banner ai"><Icon.spark /><span><b>Written by Claude from your photo.</b> AI can get details wrong, so check every field and change anything that's off. Nothing is posted until you press Publish.{aiNote && <> <span className="muted">Condition: {aiNote}</span></>}</span></div>
+            : Object.keys(ai).length ? <div className="banner ai"><Icon.spark /><span><b>Written by AI from your photo.</b> AI can get details wrong, so check every field and change anything that's off. Nothing is posted until you press Publish.{aiNote && <> <span className="muted">Condition: {aiNote}</span></>}</span></div>
                 : <div className="banner info"><Icon.alert /><span>Fill in the details below. Nothing is posted until you press Publish.</span></div>}
           <div className={`field ${errors.title ? 'invalid' : ''}`}>
             <label htmlFor="f-title">Title {chip('title')}</label>

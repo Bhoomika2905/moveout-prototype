@@ -8,7 +8,7 @@ MoveOut is a campus marketplace for UIUC students selling belongings before movi
   - Sign-up is limited to student email addresses ending in .edu.
   - Passwords hashed with bcrypt; sessions are short-lived JWTs in HTTP-only cookies that renew while you're active. Protected routes check that you own the listing or chat.
   - Listing photos are stored by our own server (`server/uploads`).
-  - Live Claude AI (`claude-opus-5-5`): after adding a photo, the seller can press **Fill in with AI** to get a suggested title, description, category and condition, then choose **Use these suggestions** (every field stays editable) or dismiss them. Claude also drafts the seller's reply in a chat. Nothing is published or sent until the user presses the button. If AI is off or fails, everything still works by hand.
+  - Live AI with Google Gemini (free tier, `gemini-3.5-flash-lite` by default): after adding a photo, the seller can press **Fill in with AI** to get a suggested title, description, category and condition, then choose **Use these suggestions** (every field stays editable) or dismiss them. Gemini also drafts the seller's reply in a chat. Nothing is published or sent until the user presses the button. If AI is off or fails, everything still works by hand.
   - Suggested price from comparable active and sold listings (median and middle half; widens to any condition when data is sparse; preset range marked "Low confidence" when there's almost none).
   - Reporting (3+ reports hides a listing), blocking, a daily message cap for new accounts, and a scam warning on messages that mention payment apps, codes or outside links.
 - **client/** — React (Vite) frontend porting the Part C flows: Browse with filters, item page, Sell (photo → AI → review → publish), Messages with real two-person chat, My listings, plus sign-up and log-in.
@@ -18,7 +18,7 @@ MoveOut is a campus marketplace for UIUC students selling belongings before movi
 You need Node.js 22+ and MongoDB running locally (or a MongoDB Atlas URI).
 
 1. Install dependencies: `npm run install:all`
-2. Copy `server/.env.example` to `server/.env` and fill in `JWT_SECRET` (and `ANTHROPIC_API_KEY` for AI). `server/.env` is gitignored; never commit it.
+2. Copy `server/.env.example` to `server/.env` and fill in `JWT_SECRET` (and `GEMINI_API_KEY` for AI, free from https://aistudio.google.com/apikey). `server/.env` is gitignored; never commit it.
 3. Add sample data (about 85 listings from 12 sample sellers): `npm run seed`
 4. In one terminal: `npm run dev:server` (API on http://localhost:4000)
 5. In another terminal: `npm run dev:client`, then open http://localhost:5173

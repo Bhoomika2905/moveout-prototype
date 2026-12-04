@@ -176,7 +176,7 @@ function Thread({ id, aiEnabled, onChange }) {
       <div className="compose">
         {selling && draft.state === 'ready' && (
           <div className="draft" aria-live="polite">
-            <div className="dh"><span><Icon.spark /> Reply drafted by Claude · not sent</span><span className="muted" style={{ fontWeight: 400 }}>Check it before sending</span></div>
+            <div className="dh"><span><Icon.spark /> Reply drafted by AI · not sent</span><span className="muted" style={{ fontWeight: 400 }}>Check it before sending</span></div>
             <div className="dtext">{draft.text}</div>
             <div className="row">
               <button className="btn sm" disabled={sending} onClick={() => send(draft.text, true)}>Send this reply</button>
@@ -186,7 +186,7 @@ function Thread({ id, aiEnabled, onChange }) {
             </div>
           </div>
         )}
-        {selling && draft.state === 'loading' && <div className="draft" aria-live="polite"><div className="dh"><span><Icon.spark /> Claude is drafting a reply…</span></div><div className="bar"><i style={{ width: '60%' }} /></div></div>}
+        {selling && draft.state === 'loading' && <div className="draft" aria-live="polite"><div className="dh"><span><Icon.spark /> AI is drafting a reply…</span></div><div className="bar"><i style={{ width: '60%' }} /></div></div>}
         {selling && draft.state === 'failed' && <div className="banner bad" role="alert"><Icon.alert /><span><b>No draft this time.</b> {draft.message} You can write your own reply below.</span></div>}
         <div className="cbar">
           <textarea aria-label="Message" value={text} maxLength={2000} placeholder={fromDraft ? 'Edit the draft, then send' : 'Write a message…'}
@@ -195,7 +195,7 @@ function Thread({ id, aiEnabled, onChange }) {
           <button className="btn" disabled={sending} onClick={() => send(text, fromDraft)}>Send</button>
         </div>
         {selling && aiEnabled && draft.state !== 'ready' && draft.state !== 'loading' && (
-          <button className="btn text sm" style={{ alignSelf: 'flex-start' }} onClick={getDraft}><Icon.spark /> Draft a reply with Claude</button>
+          <button className="btn text sm" style={{ alignSelf: 'flex-start' }} onClick={getDraft}><Icon.spark /> Draft a reply with AI</button>
         )}
       </div>
     );
@@ -226,7 +226,7 @@ function Thread({ id, aiEnabled, onChange }) {
             <div key={m.id} className={`msg ${m.fromMe ? 'me' : ''}`}>
               {m.suspicious && <div className="banner warn small"><Icon.alert /><span>This message mentions payment apps, codes or outside links, which are common in scams. Pay in person and never share codes.</span></div>}
               <div className="bub">{m.text}</div>
-              <span className="st">{timeLabel(m.createdAt)}{m.fromMe && last ? ` · ${seenAt && seenAt >= new Date(m.createdAt) ? 'Seen' : 'Sent'}` : ''}{m.aiDrafted && m.fromMe ? ' · Drafted with Claude' : ''}</span>
+              <span className="st">{timeLabel(m.createdAt)}{m.fromMe && last ? ` · ${seenAt && seenAt >= new Date(m.createdAt) ? 'Seen' : 'Sent'}` : ''}{m.aiDrafted && m.fromMe ? ' · Drafted with AI' : ''}</span>
             </div>
           );
         })}
