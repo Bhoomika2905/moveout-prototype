@@ -9,6 +9,7 @@ import Detail from './pages/Detail.jsx';
 import Sell from './pages/Sell.jsx';
 import Inbox from './pages/Inbox.jsx';
 import Mine from './pages/Mine.jsx';
+import Admin from './pages/Admin.jsx';
 import { Login, Signup } from './pages/Auth.jsx';
 
 function useUnreadCount(user) {
@@ -92,6 +93,7 @@ function Header() {
           <NavLink to="/" end>Browse</NavLink>
           {user && <NavLink to="/messages">Messages{unread > 0 && <span className="badge-n" aria-label={`${unread} unread`}>{unread}</span>}</NavLink>}
           {user && <NavLink to="/mine">My listings</NavLink>}
+          {user?.isAdmin && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/sell" className="sell">Sell an item</NavLink>
         </nav>
         {user ? (
@@ -110,6 +112,14 @@ function Header() {
       </div>
     </header>
   );
+}
+
+// The admin page: the server also refuses its API to everyone not in ADMIN_EMAILS.
+function RequireAdmin({ children }) {
+  const { user } = useAuth();
+  if (user === undefined) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
+  if (!user?.isAdmin) return <div className="empty"><h3>Page not found</h3><Link className="btn" to="/">Back to Browse</Link></div>;
+  return children;
 }
 
 // Pages that need an account send signed-out visitors to log in, then back.
@@ -137,6 +147,7 @@ export default function App() {
           <Route path="/messages" element={<RequireUser><Inbox /></RequireUser>} />
           <Route path="/messages/:id" element={<RequireUser><Inbox /></RequireUser>} />
           <Route path="/mine" element={<RequireUser><Mine /></RequireUser>} />
+          <Route path="/admin" element={<RequireUser><RequireAdmin><Admin /></RequireAdmin></RequireUser>} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="*" element={<div className="empty"><h3>Page not found</h3><Link className="btn" to="/">Back to Browse</Link></div>} />

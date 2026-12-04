@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { config } from '../config.js';
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 60 },
@@ -14,10 +15,15 @@ userSchema.methods.toPublic = function toPublic() {
   return { id: this._id, name: this.name, isSample: this.isSample };
 };
 
+// Admins are the accounts listed in ADMIN_EMAILS, so access is granted in one place and never by the app itself.
+userSchema.virtual('isAdmin').get(function isAdmin() {
+  return config.adminEmails.includes(this.email);
+});
+
 userSchema.methods.toSelf = function toSelf() {
   return {
     id: this._id, name: this.name, email: this.email,
-    saved: this.saved, blocked: this.blocked, createdAt: this.createdAt,
+    saved: this.saved, blocked: this.blocked, createdAt: this.createdAt, isAdmin: this.isAdmin,
   };
 };
 

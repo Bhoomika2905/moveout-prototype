@@ -29,4 +29,6 @@ export const config = {
   },
   newAccountDailyMessageLimit: 40,
   reportHideThreshold: 3,
+  // Accounts that can open the admin page: comma-separated emails in ADMIN_EMAILS (server/.env).
+  adminEmails: (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
 };

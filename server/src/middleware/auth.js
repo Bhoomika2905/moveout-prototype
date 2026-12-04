@@ -43,5 +43,11 @@ export function requireAuth(req, res, next) {
   next();
 }
 
+// Admin-only routes answer 404 to everyone else, so the admin API isn't advertised.
+export function requireAdmin(req, res, next) {
+  if (!req.user?.isAdmin) return res.status(404).json({ error: 'Not found.' });
+  next();
+}
+
 // Kept as a separate name so routes that post or message read clearly; any signed-in .edu account may do both.
 export const requireVerified = requireAuth;

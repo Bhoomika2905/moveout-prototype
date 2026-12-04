@@ -24,6 +24,8 @@ You need Node.js 22+ and MongoDB running locally (or a MongoDB Atlas URI).
 5. In another terminal: `npm run dev:client`, then open http://localhost:5173
 
 
+**Admin page.** Put the emails of admin accounts in `ADMIN_EMAILS` in `server/.env` (comma-separated, for accounts that already exist), restart the server, and log in: an **Admin** link appears. It shows open reports (listings, users and messages) with Remove, Dismiss and Restore, and a searchable table of every listing. Removed listings disappear everywhere and the seller sees the reason on My listings.
+
 For a production-style run, `npm run build` then `npm start`: the API serves the built React app on port 4000.
 
 ---

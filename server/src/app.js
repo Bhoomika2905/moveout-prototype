@@ -11,6 +11,7 @@ import listingRoutes from './routes/listings.js';
 import conversationRoutes from './routes/conversations.js';
 import aiRoutes, { uploadRouter, photoRouter } from './routes/ai.js';
 import safetyRoutes from './routes/safety.js';
+import adminRoutes from './routes/admin.js';
 
 export function createApp() {
   const app = express();
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/conversations', conversationRoutes);
   app.use('/api/uploads', uploadRouter);
   app.use('/api/ai', aiRoutes);
+  app.use('/api/admin', adminRoutes);
   app.use('/api', safetyRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 

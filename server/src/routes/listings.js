@@ -86,7 +86,8 @@ router.get('/', async (req, res) => {
 });
 
 router.get('/mine', requireAuth, async (req, res) => {
-  const listings = await Listing.find({ seller: req.user._id, deleted: false }).sort({ createdAt: -1 }).populate('seller', 'name isSample');
+  // Listings an admin removed stay here (marked, with the reason) so the seller knows what happened.
+  const listings = await Listing.find({ seller: req.user._id, $or: [{ deleted: false }, { removedByAdmin: true }] }).sort({ createdAt: -1 }).populate('seller', 'name isSample');
   const ids = listings.map((l) => l._id);
   const convs = await Conversation.find({ listing: { $in: ids } }, { listing: 1, lastSender: 1, lastMessageAt: 1, sellerReadAt: 1 }).lean();
   res.json({
@@ -95,6 +96,8 @@ router.get('/mine', requireAuth, async (req, res) => {
       const waiting = mine.filter((c) => String(c.lastSender) !== String(req.user._id));
       return {
         ...serializeListing(l, req.user),
+        removedByAdmin: l.removedByAdmin,
+        adminReason: l.removedByAdmin ? l.adminReason || '' : '',
         chats: mine.length,
         waiting: waiting.length,
         firstWaitingId: waiting[0]?._id || null,
@@ -126,7 +129,7 @@ router.get('/price-suggestion', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: 'Listing not found.' });
   const l = await Listing.findById(req.params.id).populate('seller', 'name isSample');
-  if (!l || (l.deleted && !(req.user && String(l.seller._id) === String(req.user._id)))) {
+  if (!l || (l.deleted && !(req.user && (req.user.isAdmin || String(l.seller._id) === String(req.user._id))))) {
     return res.status(404).json({ error: 'This listing was removed by the seller.' });
   }
   let conversationId = null;

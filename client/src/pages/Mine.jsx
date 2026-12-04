@@ -48,12 +48,13 @@ export default function Mine() {
           <div className="mrow" key={l.id}>
             <Thumb listing={l} />
             <div style={{ minWidth: 0 }}>
-              <div className="row"><b>{l.title}</b><StatusPill status={l.status} />{l.expired && <span className="pill expired">Expired</span>}{l.hidden && <span className="pill edited">Hidden after reports</span>}</div>
+              <div className="row"><b>{l.title}</b><StatusPill status={l.status} />{l.expired && <span className="pill expired">Expired</span>}{l.hidden && !l.removedByAdmin && <span className="pill edited">Hidden after reports</span>}</div>
+              {l.removedByAdmin && <p className="small adm-note"><b>Removed by MoveOut admins.</b> Reason: {(l.adminReason || 'Reported by other students').replace(/\.?$/, '.')} Buyers can no longer see it.</p>}
               <span className="small muted">{money(l.price)} · {l.chats} chat{l.chats === 1 ? '' : 's'}
                 {l.waiting > 0 && <> · <b style={{ color: 'var(--warn)' }}>{l.waiting} waiting for your reply</b></>}
                 {' · '}{l.expired ? `expired ${fmtDate(l.moveout)}. Edit the move-out date to relist` : `hides after ${fmtDate(l.moveout)}`}</span>
             </div>
-            <div className="row acts">
+            {l.removedByAdmin ? <div className="row acts" /> : <div className="row acts">
               {l.firstWaitingId && <Link className="btn sm" to={`/messages/${l.firstWaitingId}`}>Reply</Link>}
               <Link className="btn ghost sm" to={`/item/${l.id}`}>View</Link>
               <Link className="btn ghost sm" to={`/sell/${l.id}`}>Edit</Link>
@@ -62,7 +63,7 @@ export default function Mine() {
                 : <button className="btn ghost sm" onClick={() => setStatus(l, 'Available')}>Mark available</button>}
               {l.status !== 'Sold' && <button className="btn ghost sm" onClick={() => setStatus(l, 'Sold')}>Mark sold</button>}
               <button className="btn text sm" onClick={() => del(l)}>Delete</button>
-            </div>
+            </div>}
           </div>
         ))}
         {!listings.length && <div className="empty"><h3>No listings yet</h3><p className="muted">Items you publish show up here.</p><Link className="btn" to="/sell">Sell your first item</Link></div>}

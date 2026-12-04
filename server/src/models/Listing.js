@@ -24,6 +24,9 @@ const listingSchema = new mongoose.Schema({
   deleted: { type: Boolean, default: false },
   reportCount: { type: Number, default: 0 },
   soldAt: Date,
+  // Set when an admin takes the listing down (it is also marked deleted). The seller sees the reason.
+  removedByAdmin: { type: Boolean, default: false },
+  adminReason: String,
 }, { timestamps: true });
 
 listingSchema.index({ title: 'text', desc: 'text', cat: 'text' });
