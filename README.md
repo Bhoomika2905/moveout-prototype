@@ -1,19 +1,40 @@
-# MoveOut — CS 409 Part B Prototype (Team Stackers)
+# MoveOut — CS 409 Part C Final Demo
 
-Clickable prototype of MoveOut's three key flows for the Part B heuristic evaluation (Nov 17):
+MoveOut is a campus-focused marketplace concept for UIUC students selling belongings before moving out and students looking for affordable nearby items. This repository carries the team's Part B prototype forward into a browser-based final demo.
 
-1. **Create a listing from one photo**: AI fills in title, description, category and condition; suggested price with explanation.
-2. **Browse and search**: filters for category, price, condition and pickup distance; save favorites; item detail page.
-3. **Message the seller**: seller inbox with AI-drafted replies the seller approves, edits or discards.
+**Live app:** <https://move-out-final-submission.replit.app> (public Replit deployment). The GitHub Pages address below updates to this version only after this branch is merged into the Pages branch and Pages finishes rebuilding.
 
-The bar at the top of the page has task shortcuts, a **Simulate AI failure** toggle and **Reset prototype**.
+## Key flows
 
-## Where to view it
+1. **Sell:** create a manual listing with a local photo or start from a scripted sample; review and edit details, set a price and pickup area, then publish.
+2. **Discover:** search and filter by price, condition and pickup distance; inspect item details and save listings.
+3. **Communicate:** review, edit, discard or send a scripted reply and update item availability.
 
-- **GitHub Pages:** `index.html` at the repo root (link in the repo's About section once Pages is on).
-- **claude.ai version:** same prototype, plus real photo recognition. On the Sell page, viewers choose **Allow Claude** to let the page read their uploaded photo with their own Claude account. If they decline, photo upload stays off and they use a sample photo or fill in the details by hand.
-- On GitHub Pages there is no connection to Claude, so photo upload is always off; the sample photos and hand entry work everywhere.
+## Demo scope
 
-## Editing
+This is a single-browser academic demo, not a live marketplace. Listings, saved items, messages and drafts stay in the current browser and site origin. Suggestions and replies are scripted, not live AI. Messages are not delivered to another person; sample profiles are fictional and not identity-verified. There is no authentication, payment, cross-device sync or live moderation.
 
-Edit `prototype/moveout-prototype.html`, then run `./build.sh` to regenerate `index.html` and commit both.
+## Run locally
+
+The application is a standalone HTML file. Serve this directory with any static web server, for example:
+
+    python3 -m http.server 8000
+
+Then open <http://localhost:8000>. Running sh build.sh only checks that the standalone page exists; it deliberately does not regenerate it from the archived Part B prototype.
+
+## Submission materials
+
+- [Part C checklist](docs/final-submission.md)
+- [Under-three-minute demo script](docs/demo-script.md)
+- [Design rationale and heuristic-evaluation worksheet](docs/design-and-evaluation.md)
+
+No peer-evaluation comments were supplied for this pass. The rationale document is a draft and must not be submitted unchanged; add the team's actual evaluation method and evidence if available.
+
+## Repository files
+
+- index.html — standalone Part C demo served by GitHub Pages.
+- prototype/moveout-prototype.html — preserved Part B source.
+- build.sh — non-destructive check; it prevents an old Part B build from replacing the final page.
+- docs/ — final-submission materials.
+
+GitHub Pages address: <https://bhoomika2905.github.io/moveout-prototype/>. It will display this final version after the PR is merged and the Pages deployment completes.
