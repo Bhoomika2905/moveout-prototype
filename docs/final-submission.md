@@ -1,69 +1,104 @@
-# Part C final-submission checklist
+# Part C final submission
 
-**Deadline supplied by the course: December 8, 2026, 11:59 PM Central Time. No late days.**
+**Deadline: December 8, 2026, 11:59 PM Central Time. Late days can't be used.**
 
 Form: <https://forms.gle/qUhBDvcpqfmZnPXT9>
 
-## What this pass prepares
+## Deliverables
 
-- An updated version of the existing MoveOut demo.
-- A narration-ready recording script; the required under-three-minute narrated walkthrough still needs to be recorded and uploaded.
-- An honest design-rationale draft and an evaluation-evidence worksheet.
+| Deliverable | Value | Status |
+|---|---|---|
+| GitHub repository (add `uiucwp`) | <https://github.com/Bhoomika2905/moveout-prototype> | Repository is public. Adding `uiucwp`: team to confirm. |
+| Hosted project | <https://moveout-prototype.onrender.com> | Live (checked December 4, 2026) |
+| Video, 3 minutes or less | — | Team to record |
+| Design decisions and heuristic evaluation | [design-and-evaluation.md](design-and-evaluation.md) | Written |
+| Team members, NetIDs and roles | — | Team to fill in on the form |
 
-## Items the team must finish
+Submit the Render address as the hosted project. The GitHub Pages address forwards to it once this branch is merged into `main`.
 
-- [ ] Review the updated demo and any remaining limitations.
-- [ ] Review the prepared rationale. No peer comments were supplied for this pass; add actual evidence if available and never invent evaluator findings.
-- [ ] Confirm whether anyone attended the in-class evaluation. If nobody did, follow the form's requirement for an external evaluation recording.
-- [ ] Merge this final-source PR into main, then confirm the GitHub Pages site rebuilt from it.
-- [ ] Confirm the instructor's requested `uiucwp` access. “Reporter” is GitLab terminology; confirm the appropriate GitHub access instead of granting unnecessary write/admin permissions.
-- [x] Publish the Replit version: <https://move-out-final-submission.replit.app>.
-- [ ] Test the published URL in a signed-out/private window.
-- [ ] Record and upload a video no longer than three minutes. Verify viewers can play it without requesting access.
-- [ ] Complete the form and keep a copy of the response.
+## Requirements audit
 
-## Hosting options
+Each row is checked against the assignment text. "Evidence" points to the code or document that meets the requirement.
 
-### Keep the original GitHub Pages repository
+### Project constraints
 
-The application is designed to remain a portable standalone HTML demo.
+| Requirement | Met? | Evidence |
+|---|---|---|
+| Team of 3–5, each person with a specific role | Team to confirm | Not recorded in the repository; enter on the form. |
+| Web application with a frontend | Yes | React app with 8 pages: Browse, item page, Sell (new and edit), Messages, My listings, Admin, Log in, Sign up (`client/src/App.jsx`). |
+| An API | Yes | REST API with 35 endpoints using GET, POST, PATCH and DELETE on resources (listings, conversations, messages, reports, users). Listed in the [README](../README.md#rest-api). Mounted in `server/src/app.js`. |
+| JavaScript backend | Yes | Node.js 22 and Express 5 (`server/src/`). |
+| At least one database | Yes | MongoDB Atlas through Mongoose, with 6 collections: users, listings, conversations, messages, photos and reports (`server/src/models/`). |
+| User authentication | Yes | Sign-up, log-in, log-out and the current user (`server/src/routes/auth.js`). bcrypt hashes; JWT in an HTTP-only cookie (`server/src/middleware/auth.js`). Rate-limited. Protected routes return 401. Only owners can edit (403). Admin-only routes return 404 to others. Pages that need an account send you to log in and back (`RequireUser` in `client/src/App.jsx`). |
+| Heuristic evaluation with at least one revision | Yes | The Part B prototype was checked against Nielsen's ten heuristics. 9 problems were revised in the final app (H1–H9). A re-check of the final app found 3 more, which were fixed and tested (F1–F3). 6 minor issues remain open, each with a planned fix. Every finding links to the Part B line that causes it and the final line that fixes it ([design-and-evaluation.md](design-and-evaluation.md#heuristic-evaluation)). |
+| Strong focus on design: UX, UI, responsiveness | Yes | See [design decisions](design-and-evaluation.md#design-decisions). Layout breakpoints at 1180, 900, 700 and 560 px, a phone menu, a one-pane chat on phones, dark mode, visible focus, a skip link, keyboard-operable dialogs and photo framing, and reduced-motion support (`client/src/styles.css`, `client/src/app.css`). |
 
-1. The Part C version is the root `index.html` on this PR branch.
-2. The README on this branch describes the Part C demo, actual behavior, limitations and hosting.
-3. The old build.sh overwrote the root page with Part B. This branch changes it to a validation-only check; treat the root index.html as the final source of truth.
-4. Merge this PR into the branch configured for Pages; do not expect Pages to update from this feature branch alone.
-5. Wait for Pages to finish building, then open the hosted URL and confirm the final labels and features appear.
+### Part C deliverables
 
-Current GitHub Pages address (will show Part C only after merge and a successful Pages rebuild):
-<https://bhoomika2905.github.io/moveout-prototype/>
+| Deliverable | Met? | Evidence |
+|---|---|---|
+| Link to GitHub repo, with `uiucwp` added | Partly | Public repository. `uiucwp` access is for the repo owner to add. |
+| Link to hosted project | Yes | <https://moveout-prototype.onrender.com> answers `/api/health` with `{"ok":true}`, serves the React app, and has AI switched on. |
+| Video, 3 minutes or less: users, problem, flows, design motivation, role of heuristic evaluation | Not yet | Team to record. The evaluation's before-and-after pairs are ready to show. |
+| Explanation of design decisions and heuristic evaluation | Yes | [design-and-evaluation.md](design-and-evaluation.md) |
 
-### Publish this version separately
+### Grading categories
 
-The Replit app is already publicly published at <https://move-out-final-submission.replit.app>. Use that production URL, not a development preview, and verify it matches the submitted source.
+| Category | Weight | Where it is covered |
+|---|---|---|
+| Proposal and prototypes | 10% | Submitted in Parts A and B. The Part B prototype is preserved in git history (commit `61b1b63`, `prototype/moveout-prototype.html`). |
+| Video | 15% | Not yet recorded |
+| Design: UX, UI, responsiveness, heuristic evaluation | 35% | [design-and-evaluation.md](design-and-evaluation.md) and the live app |
+| Frontend implementation | 15% | `client/` |
+| Backend implementation | 15% | `server/` |
+| User authentication | 10% | `server/src/routes/auth.js`, `server/src/middleware/auth.js`, `client/src/pages/Auth.jsx` |
 
-The Replit deployment is active now. GitHub Pages reflects this branch only after merge and a successful Pages rebuild.
+## Checks done on December 4, 2026
 
-## Form response worksheet
+- The React client builds with `vite build` without errors. Every server source file passes `node --check`.
+- The client's and server's `.edu` email rules agree on 9 test addresses. Before this branch, the sign-up form only accepted `@illinois.edu`.
+- This branch's client was served locally, reading live data with GET requests only. All other requests were blocked, so nothing was written. It was tested in a browser:
+  - "Back to results" returns to `/?q=desk` with the same 19 results (F1).
+  - Cards are announced with their status, for example "…, $20, Pending" (F2).
+  - Every Sell-form error is linked to its field (F3).
+  - Sign-up with a gmail.com address now says "Use your student email address ending in .edu."
+- The live app was checked with requests that create no data:
 
-| Field | Team's final value |
+| Request | Expected | Result |
+|---|---|---|
+| `GET /api/health` | 200 | `{"ok":true}` |
+| `GET /api/auth/me` while logged out | `user: null` | Pass |
+| `POST /api/listings` while logged out | 401 | Pass |
+| `GET /api/conversations` while logged out | 401 | Pass |
+| `GET /api/admin/summary` while logged out | 404 (admin API not advertised) | Pass |
+| `POST /api/auth/signup` with a gmail.com address and a short password | 400, with a message for each field | Pass |
+| `POST /api/auth/login` with a wrong password | 401, without saying whether the email exists | Pass |
+| `POST /api/listings` with `Origin: https://evil.example` | 403 cross-site request blocked | Pass |
+| `GET /api/listings/123` (bad id) | 404 | Pass |
+| `GET /api/listings/price-suggestion?cat=Desks&cond=Good` | A range built from real comparable listings | `$35–$50` from 12 desks |
+| `GET /api/ai/status` | AI on | `{"enabled":true}` |
+
+- The live app was also checked in a browser while logged out:
+
+| Check | Result |
 |---|---|
-| Email | To be entered by the team |
-| Group member NetIDs, comma-separated | To be entered by the team |
-| Public repository | https://github.com/Bhoomika2905/moveout-prototype |
-| Final hosted page | https://move-out-final-submission.replit.app |
-| Demo video | Pending recording and upload |
-| External evaluation recording, if required | Pending team confirmation |
-| Design decisions | Adapt `design-and-evaluation.md` using actual evidence |
+| [Browse](https://moveout-prototype.onrender.com/) loads 74 listings, with filters for category, maximum price, condition and pickup distance, and 4 sort orders | Pass |
+| Typing "desks" in the header search updates the results without pressing Enter. The address becomes [`/?q=desks`](https://moveout-prototype.onrender.com/?q=desks), with 19 results and a removable "desks" chip. | Pass |
+| A listing card opens with the Enter key. The [item page](https://moveout-prototype.onrender.com/item/6b1249c03797032965d0d579) shows what the condition means, the pickup area and its distance, and the move-out date. A logged-out visitor sees "Log in to message". | Pass |
+| [`/sell`](https://moveout-prototype.onrender.com/sell) while logged out goes to `/login?next=%2Fsell`, and the sign-up link keeps the return address | Pass |
+| [Sign-up](https://moveout-prototype.onrender.com/signup) with a gmail.com address and a short password shows an error under each field, with `aria-invalid` and `aria-describedby` set. No request is sent. | Pass. The live error still says "Use your @illinois.edu email address." This branch changes it to match the server's `.edu` rule. It appears on the live app after merging and redeploying. |
+| At 390 px (phone): no sideways scrolling. The menu button opens and closes the navigation (`aria-expanded`) and Escape closes it. The Filters button opens the filter panel. Cards show two per row. | Pass |
 
-## Final verification
+Logged-in flows were not tested automatically, to avoid creating data in the live database. Check them by hand with the list below.
 
-Check in the **published** version, not just the development preview:
+## Before submitting: check the live app by hand
 
-1. Browse → search “desk” → set maximum price to $50 → save → open details.
-2. Sell → upload a photo → enter manual details → publish → refresh → confirm the listing remains.
-3. Sample listing flow → inspect suggested fields → edit before publishing.
-4. Messages → select a sample seller thread → edit a suggested reply → send locally → refresh → confirm it remains.
-5. My listings → change availability/mark sold → verify the item no longer appears as available.
-6. Test empty results, invalid forms, local-storage errors where practical, and the simulated failure fallback.
-7. Check the phone layout, Tab order, Escape/cancel behavior, and visible focus.
-8. Only reset **disposable demo data** after checking the confirmation. Reset deletes local demo work.
+Use a private window and two accounts with `.edu` emails (for example, two browsers).
+
+1. **Accounts:** sign up with a non-`.edu` email and confirm the error appears under the email field. Sign up with a `.edu` email. Log out, then log back in.
+2. **Browse:** search "desk", set the maximum price to $50, add a condition filter, then remove filters using the chips. Save an item and open its page.
+3. **Sell:** add a photo, drag to frame it, then press **Fill in with AI**. Use the suggestions, edit one field, and use the suggested price. Publish, then refresh and find the listing in Browse.
+4. **Messages:** from the second account, message the seller. In the first account, check the unread badge. Look at the AI draft, choose **Edit first**, then send. Confirm the buyer sees the reply and the "Seen" receipt.
+5. **My listings:** mark the item Pending, then Sold, then use Undo. Confirm a sold item leaves Browse, and that the buyer's saved list shows the sold notice.
+6. **Safety and admin:** report a listing. With an account listed in `ADMIN_EMAILS`, open **Admin**, then remove the listing and restore it.
+7. **Layout and keyboard:** check a phone width (menu button, filters, one-pane chat) and dark mode. Tab through Sell, using the arrow keys on the photo framer, and press Escape to close a dialog.
