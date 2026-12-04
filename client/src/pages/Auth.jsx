@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Icon } from '../ui.jsx';
+import { EDU_EMAIL } from '../constants.js';
 
 const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 
@@ -62,7 +63,7 @@ export function Signup() {
     e.preventDefault();
     const errs = {};
     if (!f.name.trim()) errs.name = 'Add your name.';
-    if (!/^[^@\s]+@illinois\.edu$/i.test(f.email.trim())) errs.email = 'Use your @illinois.edu email address.';
+    if (!EDU_EMAIL.test(f.email.trim())) errs.email = 'Use your student email address ending in .edu.';
     if (f.password.length < 8) errs.password = 'Use at least 8 characters.';
     setFields(errs);
     if (Object.keys(errs).length) return;
