@@ -34,7 +34,7 @@ For a production-style run, `npm run build` then `npm start`: the API serves the
 
 MoveOut is a campus-focused marketplace concept for UIUC students selling belongings before moving out and students looking for affordable nearby items. This repository carries the team's Part B prototype forward into a browser-based final demo.
 
-**Live app:** <https://move-out-final-submission.replit.app> (public Replit deployment). The GitHub Pages address below updates to this version only after this branch is merged into the Pages branch and Pages finishes rebuilding.
+**Live app:** <https://moveout-prototype.onrender.com> (public render.com deployment). The GitHub Pages address below updates to this version only after this branch is merged into the Pages branch and Pages finishes rebuilding.
 
 ## Key flows
 
