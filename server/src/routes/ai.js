@@ -7,6 +7,7 @@ import { Photo, PHOTO_NAME } from '../models/Photo.js';
 import { Conversation } from '../models/Conversation.js';
 import { Message } from '../models/Message.js';
 import { requireVerified } from '../middleware/auth.js';
+import { config } from '../config.js';
 
 const router = Router();
 
@@ -89,6 +90,7 @@ router.post('/draft-reply', requireVerified, async (req, res) => {
   const conv = await Conversation.findById(req.body.conversationId).populate('listing').populate('buyer', 'name').populate('seller', 'name');
   if (!conv || String(conv.seller._id) !== String(req.user._id)) return res.status(404).json({ error: 'Conversation not found.' });
   if (!conv.listing || conv.listing.deleted) return res.status(409).json({ error: 'This listing was removed, so there is nothing to draft.' });
+  if (conv.listing.reportCount >= config.reportHideThreshold) return res.status(409).json({ error: 'This listing is hidden while reports are reviewed. Reply drafts are paused.' });
   const msgs = await Message.find({ conversation: conv._id }).sort({ createdAt: -1 }).limit(20);
   try {
     const draft = await draftReply({

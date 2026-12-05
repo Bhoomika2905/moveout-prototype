@@ -52,6 +52,15 @@ export function Thumb({ listing, src, pos, className = '', alt = '' }) {
 
 export const StatusPill = ({ status }) => <span className={`pill ${String(status).toLowerCase()}`}>{status}</span>;
 
+export function LoadError({ message, onRetry, loading = false }) {
+  return (
+    <div className="banner bad load-error" role="alert">
+      <Icon.alert /><span>{message}</span>
+      <button type="button" className="btn ghost sm" onClick={onRetry} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button>
+    </div>
+  );
+}
+
 /* ---------- toasts and dialogs ---------- */
 const UICtx = createContext(null);
 

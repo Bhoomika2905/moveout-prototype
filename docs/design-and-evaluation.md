@@ -48,7 +48,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 ### 4. Built around the move-out date
 
 - Every listing has the seller's move-out date, and cards show "Seller moves out Dec 17".
-- After that date, the listing hides itself from Browse, and My listings marks it Expired with a way to relist.
+- After that date, the listing hides itself from Browse, and My listings marks it Expired with a way to relist. Its direct link explains that new inquiries are closed; existing chats can continue for pickup arrangements.
 
 *Why:* this matches how move-out selling really works, and buyers don't contact sellers who have already left. *Heuristic:* match between system and the real world. (`server/src/routes/listings.js`; `Mine.jsx`)
 
@@ -75,6 +75,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 - Only `.edu` email addresses can sign up. Posting, saving and messaging need an account, but browsing doesn't.
 - Messages that mention payment apps, verification codes or outside links get a scam warning.
 - Users can report a listing, user or message and block a user. A listing with 3 reports is hidden until an admin reviews it.
+- While hidden, only its seller and admins can open the listing's direct URL. Existing chats remain readable, but sending messages and generating reply drafts are paused until review.
 - New accounts have a daily message limit.
 - Admins remove listings with a reason, and the seller sees that reason on My listings.
 - Safety tips ("Meet in a public campus spot. Never share verification codes.") appear where buyers write messages.
@@ -142,7 +143,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | | Count |
 |---|---|
 | Problems found in Part B and **revised** in the final app | 9 (H1–H9) |
-| Problems found in the final app and **fixed before submission** | 4 (F1–F4) |
+| Problems found in the final app and **fixed before submission** | 8 (F1–F8) |
 | Problems still open, with a planned fix | 6 |
 | Part B strengths that were kept | 5 |
 
@@ -161,6 +162,10 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | F2 | Screen readers don't hear a card's Pending or Sold status | Visibility of system status; WCAG 4.1.2 | 2 | Fixed |
 | F3 | Sell-form errors aren't linked to most fields | Help users recognize and recover from errors; WCAG 3.3.1 | 2 | Fixed |
 | F4 | AI buttons, red buttons and the unread badge are hard to read in dark mode | Consistency and standards; WCAG 1.4.3 | 2 | Fixed |
+| F5 | Hidden listings remain accessible by URL; expired or hidden items still accept new inquiries | Error prevention; Consistency and standards | 3 | Fixed |
+| F6 | Unsaving an item leaves its card in Saved items only | Visibility of system status; Consistency and standards | 2 | Fixed |
+| F7 | Failed Messages or My listings requests can leave Loading on screen without recovery | Help users recognize, diagnose and recover from errors | 2 | Fixed |
+| F8 | After 500 chat messages, newer messages stop appearing | Visibility of system status | 2 | Fixed |
 
 ### Revisions from Part B
 
@@ -298,6 +303,17 @@ These came up when the final app was re-checked with the same heuristics. They w
 - **Problem:** in dark mode, **Fill in with AI**, **Use these suggestions**, **Use $40**, the red buttons (**Delete listing**, **Send report**, **Remove listing**) and the unread badge kept white text on light purple or light red, at about 2.2–2.4:1 contrast. The green buttons already switched to dark text in dark mode.
 - **Fix:** the purple and red colors now have matching text colors that switch with the theme, like the green one ([styles.css:6](../client/src/styles.css#L6), [styles.css:74](../client/src/styles.css#L74)).
 - **Tested:** a contrast check of every piece of text on the landing, Browse, item, Log in and Sign up pages, in light and dark mode, found nothing below 4.5:1 (3:1 for large text).
+
+### Follow-up fixes from the final review
+
+These four fixes were checked against the current branch. The API regression suite runs with an isolated data layer; it does not connect to the hosted database or Gemini. The changed React components were bundled locally for syntax and import validation. Browser interaction checks and a full Vite build for these follow-up fixes remain to be completed because the environment blocked local serving and a required dependency download.
+
+- **F5 — Hidden and expired listings:** direct detail requests for reported listings now return 404 to buyers and signed-out visitors; sellers and admins retain access. The API rejects new inquiries for hidden or expired listings. Existing chats about hidden listings remain readable, with sending and AI drafting paused. Existing chats about expired listings can continue. The expired item page explains why new inquiries are closed. See [listing routes](../server/src/routes/listings.js), [conversation routes](../server/src/routes/conversations.js), [AI routes](../server/src/routes/ai.js), [Detail](../client/src/pages/Detail.jsx) and [Inbox](../client/src/pages/Inbox.jsx).
+- **F6 — Saved items:** the visible cards, count and empty state derive from their current saved status. Unsaving a card removes it immediately when Saved items only is enabled. See [Browse](../client/src/pages/Browse.jsx).
+- **F7 — Loading failures:** Messages, chat threads and My listings display the request error with a Try again button. Existing content stays visible after a refresh fails; a successful retry clears the error. See [Inbox](../client/src/pages/Inbox.jsx), [Mine](../client/src/pages/Mine.jsx) and [LoadError](../client/src/ui.jsx).
+- **F8 — Recent chat history:** the API selects the newest 500 messages, then returns them in chronological order, with IDs breaking timestamp ties. The chat explains when older history is outside this window and scrolls to a new message even when the window stays at 500 rows. See [conversation routes](../server/src/routes/conversations.js) and [Inbox](../client/src/pages/Inbox.jsx).
+
+**Automated evidence:** `npm test --prefix server` runs 21 regression checks covering hidden-listing access for visitors, buyers, sellers and admins; new-inquiry rejection; valid inquiries including the move-out day; existing-chat rules; hidden-listing AI drafting; message windows of 0, 3, 500, 501 and 525 messages (including timestamp ties); and rejection of chat access by a nonparticipant. See [the tests](../server/test/review-regressions.test.js).
 
 ### Still open
 

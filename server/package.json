@@ -6,6 +6,7 @@
   "description": "MoveOut REST API: Express + MongoDB, .edu auth, listings, messaging and Google Gemini AI assists",
   "main": "src/index.js",
   "scripts": {
+    "test": "node --test",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "seed": "node --env-file-if-exists=.env src/seed.js",

@@ -90,6 +90,10 @@ You need Node.js 22.12 or newer, and MongoDB running locally (or a MongoDB Atlas
 
 **Production-style run.** Run `npm run build`, then `npm start`. The API serves the built React app on port 4000.
 
+## Regression checks
+
+Run `npm test --prefix server` for the API regression suite. It uses an isolated data layer and does not require MongoDB or Gemini. It checks hidden/expired listing access, messaging rules and recent-message ordering. Browser checks for Saved updates and request-error recovery are listed in [the submission checklist](docs/final-submission.md#before-submitting-check-the-live-app-by-hand).
+
 ## Deploying (Render)
 
 - Build command: `npm run render-build`

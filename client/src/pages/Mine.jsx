@@ -2,12 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { money, fmtDate } from '../constants.js';
-import { StatusPill, Thumb, useUI } from '../ui.jsx';
+import { LoadError, StatusPill, Thumb, useUI } from '../ui.jsx';
 
 export default function Mine() {
   const { toast, confirm } = useUI();
   const [listings, setListings] = useState(null);
-  const load = useCallback(() => api('/listings/mine').then((r) => setListings(r.listings)).catch((e) => toast(e.message)), [toast]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await api('/listings/mine');
+      setListings(r.listings);
+      setError('');
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
   useEffect(() => { load(); }, [load]);
 
   const setStatus = async (l, status) => {
@@ -36,15 +46,16 @@ export default function Mine() {
     } catch (e) { toast(e.message); }
   };
 
-  if (!listings) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
+  if (!listings && !error) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
   return (
     <>
       <div className="res-head">
-        <div><h1>My listings</h1><p className="muted">{listings.length} item{listings.length === 1 ? '' : 's'} · each listing hides itself from Browse after your move-out date</p></div>
+        <div><h1>My listings</h1><p className="muted">{listings ? `${listings.length} item${listings.length === 1 ? '' : 's'} · each listing hides itself from Browse after your move-out date` : 'Your published items appear here.'}</p></div>
         <Link className="btn" to="/sell">Sell an item</Link>
       </div>
+      {error && <LoadError message={error} onRetry={load} loading={loading} />}
       <div className="mlist">
-        {listings.map((l) => (
+        {listings?.map((l) => (
           <div className="mrow" key={l.id}>
             <Thumb listing={l} />
             <div style={{ minWidth: 0 }}>
@@ -66,7 +77,7 @@ export default function Mine() {
             </div>}
           </div>
         ))}
-        {!listings.length && <div className="empty"><h3>No listings yet</h3><p className="muted">Items you publish show up here.</p><Link className="btn" to="/sell">Sell your first item</Link></div>}
+        {listings && !listings.length && !error && <div className="empty"><h3>No listings yet</h3><p className="muted">Items you publish show up here.</p><Link className="btn" to="/sell">Sell your first item</Link></div>}
       </div>
     </>
   );

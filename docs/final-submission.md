@@ -30,7 +30,7 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 | JavaScript backend | Yes | Node.js 22 and Express 5 (`server/src/`). |
 | At least one database | Yes | MongoDB Atlas through Mongoose, with 6 collections: users, listings, conversations, messages, photos and reports (`server/src/models/`). |
 | User authentication | Yes | Sign-up, log-in, log-out and the current user (`server/src/routes/auth.js`). bcrypt hashes; JWT in an HTTP-only cookie (`server/src/middleware/auth.js`). Rate-limited. Protected routes return 401. Only owners can edit (403). Admin-only routes return 404 to others. Pages that need an account send you to log in and back (`RequireUser` in `client/src/App.jsx`). |
-| Heuristic evaluation with at least one revision | Yes | The Part B prototype was checked against Nielsen's ten heuristics. 9 problems were revised in the final app (H1–H9). A re-check of the final app found 4 more, which were fixed and tested (F1–F4). 6 minor issues remain open, each with a planned fix. Every finding links to the Part B line that causes it and the final line that fixes it ([design-and-evaluation.md](design-and-evaluation.md#heuristic-evaluation)). |
+| Heuristic evaluation with at least one revision | Yes | The Part B prototype was checked against Nielsen's ten heuristics. 9 problems were revised in the final app (H1–H9). Final reviews found 8 more, fixed as F1–F8. F1–F4 have browser checks; F5–F8 have API regression and component-bundling evidence, with browser checks still pending. 6 minor issues remain open, each with a planned fix. See [design-and-evaluation.md](design-and-evaluation.md#heuristic-evaluation). |
 | Strong focus on design: UX, UI, responsiveness | Yes | See [design decisions](design-and-evaluation.md#design-decisions). A landing page with live listings and a working price check. Layout breakpoints at 1180, 900, 700 and 560 px, a phone menu, a one-pane chat on phones, dark mode, visible focus, a skip link, keyboard-operable dialogs and photo framing, and reduced-motion support (`client/src/styles.css`, `client/src/app.css`). |
 
 ### Part C deliverables
@@ -96,15 +96,24 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 
 Logged-in flows were not tested automatically, to avoid creating data in the live database. Check them by hand with the list below.
 
+## Follow-up regression checks on this branch
+
+- `npm test --prefix server`: 21 passing checks with an isolated data layer, covering hidden/expired listing policies and the newest-message window. No live data is created.
+- Changed React pages and shared UI bundle successfully with locally cached React, React Router and esbuild. This validates syntax and imports, not browser behavior or a complete Vite production build.
+- The full client install/build remains unverified in this pass: the locked `tslib@2.9.1` package was unavailable locally and its download was blocked. Local HTTP serving was also denied, and browser policy blocked opening local files, so follow-up browser checks remain pending.
+- Deployment was excluded from this follow-up. The hosted version still needs to be updated separately.
+
 ## Before submitting: check the live app by hand
 
 Use a private window and two accounts with `.edu` emails (for example, two browsers).
 
 1. **Landing page:** open the live address. Check that the newest listings and the price check load, try the menu at phone width, then press **Browse listings**.
 2. **Accounts:** sign up with a non-`.edu` email and confirm the error appears under the email field. Sign up with a `.edu` email. Log out, then log back in.
-3. **Browse:** search "desk", set the maximum price to $50, add a condition filter, then remove filters using the chips. Save an item and open its page.
+3. **Browse:** search "desk", set the maximum price to $50, add a condition filter, then remove filters using the chips. Save an item and open its page. Enable Saved items only and unsave it; the card and result count should update immediately.
 4. **Sell:** add a photo, drag to frame it, then press **Fill in with AI**. Use the suggestions, edit one field, and use the suggested price. Publish, then refresh and find the listing in Browse.
 5. **Messages:** from the second account, message the seller. In the first account, check the unread badge. Look at the AI draft, choose **Edit first**, then send. Confirm the buyer sees the reply and the "Seen" receipt.
 6. **My listings:** mark the item Pending, then Sold, then use Undo. Confirm a sold item leaves Browse, and that the buyer's saved list shows the sold notice.
-7. **Safety and admin:** report a listing. With an account listed in `ADMIN_EMAILS`, open **Admin**, then remove the listing and restore it.
+7. **Safety and admin:** report a listing from three separate test accounts. Check that a buyer's direct link no longer opens it, the seller can still see it, and existing chats show their history with messaging paused. With an account listed in `ADMIN_EMAILS`, dismiss the reports and confirm access and messaging return. Also test removing and restoring a listing.
 8. **Layout and keyboard:** check a phone width (menu button, filters, one-pane chat) and dark mode. Tab through Sell, using the arrow keys on the photo framer, and press Escape to close a dialog.
+9. **Recovery:** interrupt a Messages or My listings request, restore the connection and press Try again. Check that the content loads and the error clears. If a refresh fails after content loaded, the previous content should remain visible.
+10. **Expired and long chats:** an expired listing should explain that new inquiries are closed while an existing chat remains usable. In a local test conversation with more than 500 messages, check that the newest message is visible and sending another message scrolls to it.

@@ -63,6 +63,9 @@ export default function Browse() {
   const [showFilters, setShowFilters] = useState(false);
   const toggleSave = useSaveToggle(setListings);
   const [soldNotice, setSoldNotice] = useState([]);
+  // Derive the visible cards from the current filter, so unsaving removes one immediately
+  // even when the filter changes while the save request is in flight.
+  const visibleListings = f.saved && user ? listings?.filter((l) => l.saved) : listings;
 
   // Tell the viewer when something they saved has sold since they last looked.
   useEffect(() => {
@@ -134,7 +137,7 @@ export default function Browse() {
       </aside>
       <section style={{ minWidth: 0 }}>
         <div className="res-head">
-          <div><h1>Near campus</h1><p className="muted">{listings ? `${listings.length} item${listings.length === 1 ? '' : 's'} for pickup near UIUC` : 'Loading…'}</p></div>
+          <div><h1>Near campus</h1><p className="muted">{visibleListings ? `${visibleListings.length} item${visibleListings.length === 1 ? '' : 's'} for pickup near UIUC` : 'Loading…'}</p></div>
           <div className="res-tools">
             <button className="btn ghost sm only-narrow" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters((x) => !x)}>{chips.length ? `Filters (${chips.length})` : 'Filters'}</button>
             <label className="small muted" htmlFor="sort">Sort</label>
@@ -161,8 +164,8 @@ export default function Browse() {
         )}
         {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
         <div className="grid">
-          {listings?.map((l) => <ListingCard key={l.id} l={l} onSave={toggleSave} />)}
-          {listings && !listings.length && (
+          {visibleListings?.map((l) => <ListingCard key={l.id} l={l} onSave={toggleSave} />)}
+          {visibleListings && !visibleListings.length && (
             <div className="empty" style={{ gridColumn: '1/-1' }}>
               <h3>No items match these filters</h3>
               <p className="muted">Try a higher max price, a wider pickup distance, or fewer conditions.</p>
