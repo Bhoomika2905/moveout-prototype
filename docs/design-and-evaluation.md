@@ -129,8 +129,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 - **After:** the final app, both its code (`client/`, `server/`) and the live site at <https://moveout-prototype.onrender.com>.
 - **How:** each screen of the three core tasks (Sell, Discover, Communicate) was checked against Nielsen's ten usability heuristics. Keyboard and screen-reader problems were also checked against WCAG 2.1 AA.
   - Layout was measured in Chromium at phone size (375 × 667).
-  - Every finding below names the line of code that causes it and the line that fixes it.
-- **Not included:** this is an expert review, not a user study. It contains no user quotes or test sessions.
+  - Findings cite the relevant code and revisions where available; the December 5 open finding includes browser reproduction steps.
+- **Not included:** this is an expert review, not a participant user study. The real-account QA sessions use test data and do not provide participant quotes or usability-study findings.
 - **Severity** (Nielsen's scale):
   - 0 = not a problem
   - 1 = cosmetic
@@ -276,7 +276,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 
 ### Found in the final app and fixed before submission
 
-These came up when the final app was re-checked with the same heuristics. They were fixed in this round and tested in a browser against live data.
+These came up when the final app was re-checked with the same heuristics. F1–F4 were tested in a browser against live data; the follow-up section records the separate evidence and remaining scenarios for F5–F8.
 
 #### F1. "Back to results" loses the buyer's search (severity 2)
 
@@ -306,7 +306,7 @@ These came up when the final app was re-checked with the same heuristics. They w
 
 ### Follow-up fixes from the final review
 
-These four fixes were checked against the current branch. The API regression suite runs with an isolated data layer; it does not connect to the hosted database or Gemini. The changed React components were bundled locally for syntax and import validation. Browser interaction checks and a full Vite build for these follow-up fixes remain to be completed because the environment blocked local serving and a required dependency download.
+These four fixes were checked against the current branch. On December 5, the full `npm run build` passed, all 21 API regression tests passed, and real-account browser testing covered the main flows at <http://localhost:4000>. The regression suite mocks the data layer; it does not connect to MongoDB or Gemini. The browser checks used the running server and real test accounts, including real Gemini suggestions and reply drafts. Detailed results are in the [submission verification record](final-submission.md#verification-on-december-5-2026).
 
 - **F5 — Hidden and expired listings:** direct detail requests for reported listings now return 404 to buyers and signed-out visitors; sellers and admins retain access. The API rejects new inquiries for hidden or expired listings. Existing chats about hidden listings remain readable, with sending and AI drafting paused. Existing chats about expired listings can continue. The expired item page explains why new inquiries are closed. See [listing routes](../server/src/routes/listings.js), [conversation routes](../server/src/routes/conversations.js), [AI routes](../server/src/routes/ai.js), [Detail](../client/src/pages/Detail.jsx) and [Inbox](../client/src/pages/Inbox.jsx).
 - **F6 — Saved items:** the visible cards, count and empty state derive from their current saved status. Unsaving a card removes it immediately when Saved items only is enabled. See [Browse](../client/src/pages/Browse.jsx).
@@ -314,6 +314,15 @@ These four fixes were checked against the current branch. The API regression sui
 - **F8 — Recent chat history:** the API selects the newest 500 messages, then returns them in chronological order, with IDs breaking timestamp ties. The chat explains when older history is outside this window and scrolls to a new message even when the window stays at 500 rows. See [conversation routes](../server/src/routes/conversations.js) and [Inbox](../client/src/pages/Inbox.jsx).
 
 **Automated evidence:** `npm test --prefix server` runs 21 regression checks covering hidden-listing access for visitors, buyers, sellers and admins; new-inquiry rejection; valid inquiries including the move-out day; existing-chat rules; hidden-listing AI drafting; message windows of 0, 3, 500, 501 and 525 messages (including timestamp ties); and rejection of chat access by a nonparticipant. See [the tests](../server/test/review-regressions.test.js).
+
+| Follow-up fix | December 5 browser evidence | Still to check in a browser |
+|---|---|---|
+| F5: hidden/expired listings | Normal buyer inquiries and seller/buyer access work. A buyer cannot open the seller's edit form. | Three reporters hiding a listing, seller/admin access, paused hidden chats, admin restoration and expired-item inquiry rules. |
+| F6: Saved items | Pass: save a test listing, open Saved items only, unsave it; the card disappears and the count changes to 0 without reloading. | Repeat after deployment; separately verify a saved listing's Sold notice. |
+| F7: loading failures | Normal Messages and My listings loads pass. | Force initial-load and refresh failures; verify retained content, Try again and error clearing. |
+| F8: recent chat history | Buyer and seller exchange real messages successfully, including an edited AI reply. | More than 500 messages, older-history notice and scrolling when a new message keeps the window at 500. |
+
+The December 5 pass also verified photo upload and publication, explicit acceptance and editing of AI suggestions, Pending/Sold updates, a report with blocking, unblocking, scam warnings and the mobile chat at 390 × 844. It did not repeat the complete earlier contrast or keyboard audit. No blocking defect was found in the tested core flows; this is not a claim that every edge case or the deployed version passed.
 
 ### Still open
 
@@ -325,6 +334,9 @@ These four fixes were checked against the current branch. The API regression sui
 | The max-price slider stops at $150 | Flexibility and efficiency of use | 1 | [Browse.jsx:116](../client/src/pages/Browse.jsx#L116) | Add a typed maximum |
 | The Messages tabs have tab roles but no arrow-key behavior | Consistency and standards; WCAG 4.1.2 | 1 | [Inbox.jsx:42](../client/src/pages/Inbox.jsx#L42) | Add arrow keys and tab panels, or use plain buttons |
 | A sent message can't be undone (Part B allowed 5 seconds, [L1002](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L1002)) | User control and freedom | 1 | [Inbox.jsx:132](../client/src/pages/Inbox.jsx#L132) | Allow unsending within a short window |
+| Signup's Log in link loses the original destination | Consistency and standards; User control and freedom | 2 | December 5 browser reproduction: Sell → login with `next=/sell` → Create an account retains `next` → Log in opens `/login` without it | Preserve the return destination in both directions between login and signup. |
+
+An apparent one-day date discrepancy during automated form filling was rechecked using the native keyboard date control. December 20 then saved and displayed as December 20. It is excluded from the defect list because the normal input path did not reproduce it.
 
 ### Strengths kept from Part B
 
@@ -359,6 +371,6 @@ We evaluated the Part B prototype against Nielsen's ten heuristics and revised 9
 - "Report or block" couldn't block anyone.
 - The phone header covered 38% of the screen.
 
-We also removed signals that weren't true, such as "Verified" on every seller. Re-checking the final app found 4 more problems, which we fixed: a lost search on "Back to results", two screen-reader gaps and hard-to-read buttons in dark mode. Six minor issues remain, each with a planned fix.
+We also removed signals that weren't true, such as "Verified" on every seller. Re-checking the final app led to eight further fixes: preserving search on Back to results, announcing card status, linking field errors, improving dark-mode contrast, restricting hidden/expired inquiries, updating Saved immediately, recovering from loading failures and selecting the newest chat history. The full frontend build and 21 mocked API regression tests pass. Real-account browser checks confirm the main local flows and the Saved fix; hidden/expired, retry and 500-message browser scenarios remain open. Seven usability issues remain documented with planned fixes, including a signup-to-login link that loses the return destination.
 
-A landing page explains MoveOut and shows live listings and a working price check before visitors open the app.
+A landing page explains MoveOut and shows live listings and a working price check before visitors open the app. The December 5 hosted-site check still showed the older Browse home page, so the reviewed branch must be deployed and checked before submission.
