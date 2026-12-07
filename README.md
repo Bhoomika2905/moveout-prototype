@@ -9,6 +9,17 @@ CS 409 final project by Team Stackers.
 - [Design decisions and heuristic evaluation](docs/design-and-evaluation.md)
 - [Final-submission checklist and requirements audit](docs/final-submission.md)
 
+## Team contributions and division of work
+
+Team Stackers distributed responsibilities according to the roles defined in the MoveOut CS 409 Project Proposal:
+
+| Team member | NetID | Role and responsibilities |
+|---|---|---|
+| Bhoomika Narasimhulu | `Bhoomik2` | **Design / UX lead:** Figma prototype, heuristic evaluation and visual design. |
+| Saanvi Karibasappa Bankapur | `saanvib3` | **Frontend developer:** React pages and responsive layout. |
+| Euna Park | `eunwhap2` | **Backend developer:** REST API and database schema. |
+| Manojkumar Mohankumar | `mm240` | **AI and authentication integration; video coordinator:** AI integration, authentication integration and demo video coordination. |
+
 ## What you can do
 
 - **Start on the landing page** (`/`). It explains MoveOut and shows the newest listings and a working price check. The app itself starts at Browse (`/browse`).
