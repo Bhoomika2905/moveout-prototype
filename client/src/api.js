@@ -22,7 +22,8 @@ export async function api(path, { method = 'GET', body, form, signal } = {}) {
     if (err.name === 'AbortError') throw err;
     throw new ApiError("Can't reach MoveOut. Check your connection and try again.", 0);
   }
-  const data = await res.json().catch(() => ({}));
+  // A request cancelled while its body is read must stay cancelled, not turn into an empty success.
+  const data = await res.json().catch((err) => { if (err.name === 'AbortError') throw err; return {}; });
   if (!res.ok) throw new ApiError(data.error || 'Something went wrong. Try again.', res.status, data);
   return data;
 }

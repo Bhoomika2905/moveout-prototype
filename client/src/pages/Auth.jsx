@@ -88,7 +88,7 @@ export function Signup() {
       <Field id="password" label="Password" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} error={fields?.password} />
       <span className="hint">At least 8 characters.</span>
       <button className="btn" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
-      <p className="small muted">Already have an account? <Link to="/login">Log in</Link></p>
+      <p className="small muted">Already have an account? <Link to={`/login${params.get('next') ? `?next=${encodeURIComponent(params.get('next'))}` : ''}`}>Log in</Link></p>
     </form>
   );
 }
