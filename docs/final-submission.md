@@ -56,14 +56,14 @@ Each row is checked against the assignment text. "Evidence" points to the code o
 | Demonstrates important user flows | Yes | Sign-up with the `.edu` check (0:18). Selling with the AI helper: suggestions, accept, edit one field, price range, publish (0:37). Searching and filtering on a phone, then messaging the seller (1:09). Unread badge, "Seen", a scam warning, and Mark sold with Undo (1:28). |
 | Voice-over tells a concrete story: target users, problem, solution | Yes | Maya is moving out during finals with a room full of things. Dev just moved in with no car and a tight budget (0:00). The rest of the video follows them through MoveOut. |
 | Motivation behind design decisions, including heuristic evaluation | Yes | "The AI suggests. Maya decides." and a price range that explains its math (0:37). What the evaluation changed: nine problems found, Edit added, AI made optional, the phone header cut from 38% of the screen to 16%, and four more fixed in a second pass (1:51). |
-| Accessibility | Yes | Captions are burned in. The narration text is in [demo-script.md](demo-script.md). |
+| Accessibility | Yes | Captions are burned into the video. |
 
 ### Grading categories
 
 | Category | Weight | Where it is covered |
 |---|---|---|
 | Proposal and prototypes | 10% | Submitted in Parts A and B. The Part B prototype is preserved in git history (commit `61b1b63`, `prototype/moveout-prototype.html`). |
-| Video | 15% | [Demo video](https://drive.google.com/file/d/1H39M4io1716vdaxqas-_BZ9p6GYGPjrJ/view?usp=sharing) (2:38) and its [script](demo-script.md) |
+| Video | 15% | [Demo video](https://drive.google.com/file/d/1H39M4io1716vdaxqas-_BZ9p6GYGPjrJ/view?usp=sharing) (2:38) |
 | Design: UX, UI, responsiveness, heuristic evaluation | 35% | [design-and-evaluation.md](design-and-evaluation.md) and the live app |
 | Frontend implementation | 15% | `client/` |
 | Backend implementation | 15% | `server/` |
