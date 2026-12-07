@@ -1,6 +1,9 @@
 # MoveOut: design decisions and heuristic evaluation
 
-MoveOut is a campus marketplace for UIUC students. Live app: <https://moveout-prototype.onrender.com>.
+MoveOut is a campus marketplace for UIUC students.
+
+- Live app: <https://moveout-prototype.onrender.com>
+- Demo video (2:38): <https://drive.google.com/file/d/1H39M4io1716vdaxqas-_BZ9p6GYGPjrJ/view?usp=sharing>
 
 ## Users and problem
 
@@ -129,8 +132,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 - **After:** the final app, both its code (`client/`, `server/`) and the live site at <https://moveout-prototype.onrender.com>.
 - **How:** each screen of the three core tasks (Sell, Discover, Communicate) was checked against Nielsen's ten usability heuristics. Keyboard and screen-reader problems were also checked against WCAG 2.1 AA.
   - Layout was measured in Chromium at phone size (375 × 667).
-  - Findings cite the relevant code and revisions where available; the December 5 open finding includes browser reproduction steps.
-- **Not included:** this is an expert review, not a participant user study. The real-account QA sessions use test data and do not provide participant quotes or usability-study findings.
+  - Each finding links to the code involved: the Part B line that caused it, the line that fixes it, or, for open issues, the line to change.
+- **Not included:** this is an expert review, not a user study, so it has no participant quotes. Browser tests used test accounts and test data.
 - **Severity** (Nielsen's scale):
   - 0 = not a problem
   - 1 = cosmetic
@@ -143,7 +146,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | | Count |
 |---|---|
 | Problems found in Part B and **revised** in the final app | 9 (H1–H9) |
-| Problems found in the final app and **fixed before submission** | 8 (F1–F8) |
+| Problems found in a second pass on the final app and **fixed** | 4 (F1–F4) |
+| Problems found in the final review and **fixed** | 5 (F5–F9) |
 | Problems still open, with a planned fix | 6 |
 | Part B strengths that were kept | 5 |
 
@@ -166,6 +170,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 | F6 | Unsaving an item leaves its card in Saved items only | Visibility of system status; Consistency and standards | 2 | Fixed |
 | F7 | Failed Messages or My listings requests can leave Loading on screen without recovery | Help users recognize, diagnose and recover from errors | 2 | Fixed |
 | F8 | After 500 chat messages, newer messages stop appearing | Visibility of system status | 2 | Fixed |
+| F9 | The sign-up page's Log in link drops the return destination | Consistency and standards; User control and freedom | 2 | Fixed |
 
 ### Revisions from Part B
 
@@ -176,9 +181,9 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The seller's own item page had only a "Manage" link ([L623](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L623)).
   - Fixing a typo or lowering the price meant deleting and relisting, which also cut off chats with buyers.
 - **Revision:**
-  - Every listing has **Edit**, both on My listings ([Mine.jsx:60](../client/src/pages/Mine.jsx#L60)) and on the seller's item page. It opens the same form, titled "Edit your listing" ([Sell.jsx:422](../client/src/pages/Sell.jsx#L422)), which saves with `PATCH /api/listings/:id` ([listings.js:213](../server/src/routes/listings.js#L213)).
-  - Every row can be marked Pending, Available or Sold ([Mine.jsx:62](../client/src/pages/Mine.jsx#L62)).
-  - Expired listings explain "Edit the move-out date to relist" ([Mine.jsx:55](../client/src/pages/Mine.jsx#L55)).
+  - Every listing has **Edit**, both on My listings ([Mine.jsx:71](../client/src/pages/Mine.jsx#L71)) and on the seller's item page. It opens the same form, titled "Edit your listing" ([Sell.jsx:422](../client/src/pages/Sell.jsx#L422)), which saves with `PATCH /api/listings/:id` ([listings.js:214](../server/src/routes/listings.js#L214)).
+  - Every row can be marked Pending, Available or Sold ([Mine.jsx:73](../client/src/pages/Mine.jsx#L73)).
+  - Expired listings explain "Edit the move-out date to relist" ([Mine.jsx:66](../client/src/pages/Mine.jsx#L66)).
 - **Live:** log in, then go to [My listings](https://moveout-prototype.onrender.com/mine).
 
 #### H2. Adding your own photo depends on AI, and "Use a different photo" erases the form (severity 3)
@@ -200,9 +205,9 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The report box had a placeholder but no label ([L491](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L491)).
 - **Revision:**
   - The file input is visually hidden but can take focus, and the drop zone shows a focus ring ([Sell.jsx:376](../client/src/pages/Sell.jsx#L376)).
-  - Dialogs keep Tab inside ([ui.jsx:98](../client/src/ui.jsx#L98)), are named by their heading ([ui.jsx:112](../client/src/ui.jsx#L112)) and return focus when they close ([ui.jsx:107](../client/src/ui.jsx#L107)).
-  - The report box has a label ([ui.jsx:129](../client/src/ui.jsx#L129)).
-  - Every page starts with a "Skip to main content" link ([App.jsx:139](../client/src/App.jsx#L144)).
+  - Dialogs keep Tab inside ([ui.jsx:107](../client/src/ui.jsx#L107)), are named by their heading ([ui.jsx:121](../client/src/ui.jsx#L121)) and return focus when they close ([ui.jsx:116](../client/src/ui.jsx#L116)).
+  - The report box has a label ([ui.jsx:138](../client/src/ui.jsx#L138)).
+  - Every page starts with a "Skip to main content" link ([App.jsx:144](../client/src/App.jsx#L144)).
 - **Live:** press Tab on the [home page](https://moveout-prototype.onrender.com/) to reveal the skip link.
 
 #### H4. "Report or block" can't block anyone (severity 3)
@@ -211,8 +216,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The chat's "Report or block" button ([L987](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L987)) opened a report form with no way to block ([L487–494](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L487-L494)).
   - A student getting unwanted messages couldn't stop them.
 - **Revision:**
-  - The report dialog has **Also block this person**, checked by default ([ui.jsx:131](../client/src/ui.jsx#L131)), and the chat then blocks the person ([Inbox.jsx:157](../client/src/pages/Inbox.jsx#L157)).
-  - A blocked chat shows a banner with **Unblock** ([Inbox.jsx:171](../client/src/pages/Inbox.jsx#L171)).
+  - The report dialog has **Also block this person**, checked by default ([ui.jsx:140](../client/src/ui.jsx#L140)), and the chat then blocks the person ([Inbox.jsx:175](../client/src/pages/Inbox.jsx#L175)).
+  - A blocked chat shows a banner with **Unblock** ([Inbox.jsx:189](../client/src/pages/Inbox.jsx#L189)).
   - The server enforces the block:
     - Messages are refused in both directions ([conversations.js:65](../server/src/routes/conversations.js#L65)).
     - The blocked seller's listings leave the blocker's Browse ([listings.js:79](../server/src/routes/listings.js#L79)).
@@ -227,8 +232,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - Because every seller showed the same signals, buyers couldn't tell real ones from decoration.
 - **Revision:**
   - Real accounts, with a `.edu` sign-up rule checked by the server ([auth.js:19](../server/src/routes/auth.js#L19)).
-  - The header shows who is signed in, with **Log out** ([App.jsx:103](../client/src/App.jsx#L106)), or **Log in** and **Sign up**.
-  - The seller line states only what is known: "Student with a .edu email" or "Sample seller (seed data)" ([Detail.jsx:123](../client/src/pages/Detail.jsx#L123)).
+  - The header shows who is signed in, with **Log out** ([App.jsx:106](../client/src/App.jsx#L106)), or **Log in** and **Sign up**.
+  - The seller line states only what is known: "Student with a .edu email" or "Sample seller (seed data)" ([Detail.jsx:131](../client/src/pages/Detail.jsx#L131)).
   - The reply-time claim is gone.
 - **Live:** an [item page](https://moveout-prototype.onrender.com/item/6b1249c03797032965d0d579) shows "Student with a .edu email" and "Log in with your .edu email to message …". (This is sample data, so the item may change.)
 
@@ -240,8 +245,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 - **Revision:**
   - The toast promises only what exists: 'Saved. Find it with "Saved items only".' ([Browse.jsx:49](../client/src/pages/Browse.jsx#L49)).
   - Sold items stay in the saved view, marked "Sold. Unsave it to clear it from this list." ([Browse.jsx:34](../client/src/pages/Browse.jsx#L34)).
-  - A banner reports saved items that sold since the last visit ([Browse.jsx:149](../client/src/pages/Browse.jsx#L149), [listings.js:111](../server/src/routes/listings.js#L111)).
-- **Live:** log in, save an item on [Browse](https://moveout-prototype.onrender.com/), then turn on **Saved items only**.
+  - A banner reports saved items that sold since the last visit ([Browse.jsx:152](../client/src/pages/Browse.jsx#L152), [listings.js:111](../server/src/routes/listings.js#L111)).
+- **Live:** log in, save an item on [Browse](https://moveout-prototype.onrender.com/browse), then turn on **Saved items only**.
 
 #### H7. Buyers get no cue when a seller replies, and "Sent" is a timer (severity 2)
 
@@ -249,8 +254,8 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - The header badge counted only chats where you were the seller ([L539](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L539)).
   - "Sending… → Sent" was a fixed 800 ms timer ([L1001](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L1001)), not a real state.
 - **Revision:**
-  - The badge counts unread chats for buyers and sellers, and refreshes every 15 seconds ([App.jsx:15](../client/src/App.jsx#L18), [conversations.js:53](../server/src/routes/conversations.js#L53)).
-  - "Seen" uses the other person's real read time ([conversations.js:136](../server/src/routes/conversations.js#L136), [Inbox.jsx:229](../client/src/pages/Inbox.jsx#L229)).
+  - The badge counts unread chats for buyers and sellers, and refreshes every 15 seconds ([App.jsx:18](../client/src/App.jsx#L18), [conversations.js:54](../server/src/routes/conversations.js#L54)).
+  - "Seen" uses the other person's real read time ([conversations.js:142](../server/src/routes/conversations.js#L142), [Inbox.jsx:251](../client/src/pages/Inbox.jsx#L251)).
 - **Live:** log in with two accounts and message between them in [Messages](https://moveout-prototype.onrender.com/messages).
 
 #### H8. Free items can't be listed as free (severity 2)
@@ -259,7 +264,7 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
 - **Revision:**
   - A price of 0 shows as **Free** ([constants.js:25](../client/src/constants.js#L25)), and the form says "Enter 0 to list it free" ([Sell.jsx:460](../client/src/pages/Sell.jsx#L460)).
   - The server accepts 0 to 9999 ([listings.js:163](../server/src/routes/listings.js#L163)).
-  - The "Would you take $…?" offer is hidden for free items ([Detail.jsx:86](../client/src/pages/Detail.jsx#L86)).
+  - The "Would you take $…?" offer is hidden for free items ([Detail.jsx:93](../client/src/pages/Detail.jsx#L93)).
 - **Live:** log in, then [Sell an item](https://moveout-prototype.onrender.com/sell) with price 0.
 
 #### H9. On phones the header takes 38% of the screen (severity 3)
@@ -269,21 +274,21 @@ Each decision names the user need it serves and the usability heuristic (Nielsen
   - Its search box needed at least 200 px ([L71](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L71)), and the inbox was at least 600 px tall ([L239](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L239)).
   - Measured at 375 × 667, the header was 257 px (38% of the screen). An open chat showed only 38 px of conversation.
 - **Revision:**
-  - Below 900 px, the links and account move behind a **Menu** button ([App.jsx:83](../client/src/App.jsx#L86), [app.css:36](../client/src/app.css#L36)). It reports `aria-expanded` and closes with Escape.
+  - Below 900 px, the links and account move behind a **Menu** button ([App.jsx:86](../client/src/App.jsx#L86), [app.css:36](../client/src/app.css#L36)). It reports `aria-expanded` and closes with Escape.
   - Messages fits the space under the header and shows one pane at a time on phones.
   - On the live site at 375 × 667, the header measured 109 px (16%). At 390 px there was no sideways scrolling.
-- **Live:** open the [home page](https://moveout-prototype.onrender.com/) on a phone.
+- **Live:** open [Browse](https://moveout-prototype.onrender.com/browse) on a phone.
 
-### Found in the final app and fixed before submission
+### Found in a second pass on the final app
 
-These came up when the final app was re-checked with the same heuristics. F1–F4 were tested in a browser against live data; the follow-up section records the separate evidence and remaining scenarios for F5–F8.
+These came up when the finished app was re-checked with the same heuristics. All four were fixed and tested in a browser against live data.
 
 #### F1. "Back to results" loses the buyer's search (severity 2)
 
 - **Problem:**
   - Part B returned to the same search ([L633](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L633)). The React version linked to `/`, which dropped `?q=`.
   - A buyer who searched "desk" and opened an item came back to all 74 listings and had to retype the search.
-- **Fix:** Browse passes the current search to the item page, and "Back to results" returns to it ([Browse.jsx:15](../client/src/pages/Browse.jsx#L15), [Detail.jsx:13](../client/src/pages/Detail.jsx#L13), [Detail.jsx:102](../client/src/pages/Detail.jsx#L102)). An item page opened directly still goes back to Browse.
+- **Fix:** Browse passes the current search to the item page, and "Back to results" returns to it ([Browse.jsx:15](../client/src/pages/Browse.jsx#L15), [Detail.jsx:13](../client/src/pages/Detail.jsx#L13), [Detail.jsx:109](../client/src/pages/Detail.jsx#L109)). An item page opened directly still goes back to Browse.
 - **Tested:** search "desk" (19 results) → open an item → **Back to results** → `/browse?q=desk`, with "desk" in the search box and the same 19 results.
 
 #### F2. Screen readers don't hear a card's Pending or Sold status (severity 2)
@@ -304,37 +309,65 @@ These came up when the final app was re-checked with the same heuristics. F1–F
 - **Fix:** the purple and red colors now have matching text colors that switch with the theme, like the green one ([styles.css:6](../client/src/styles.css#L6), [styles.css:74](../client/src/styles.css#L74)).
 - **Tested:** a contrast check of every piece of text on the landing, Browse, item, Log in and Sign up pages, in light and dark mode, found nothing below 4.5:1 (3:1 for large text).
 
-### Follow-up fixes from the final review
+### Found in the final review
 
-These four fixes were checked against the current branch. On December 5, the full `npm run build` passed, all 21 API regression tests passed, and real-account browser testing covered the main flows at <http://localhost:4000>. The regression suite mocks the data layer; it does not connect to MongoDB or Gemini. The browser checks used the running server and real test accounts, including real Gemini suggestions and reply drafts. Detailed results are in the [submission verification record](final-submission.md#verification-on-december-5-2026).
+A final review of the code and of test sessions with real accounts found five more problems. All five were fixed, then tested on December 7, 2026:
 
-- **F5 — Hidden and expired listings:** direct detail requests for reported listings now return 404 to buyers and signed-out visitors; sellers and admins retain access. The API rejects new inquiries for hidden or expired listings. Existing chats about hidden listings remain readable, with sending and AI drafting paused. Existing chats about expired listings can continue. The expired item page explains why new inquiries are closed. See [listing routes](../server/src/routes/listings.js), [conversation routes](../server/src/routes/conversations.js), [AI routes](../server/src/routes/ai.js), [Detail](../client/src/pages/Detail.jsx) and [Inbox](../client/src/pages/Inbox.jsx).
-- **F6 — Saved items:** the visible cards, count and empty state derive from their current saved status. Unsaving a card removes it immediately when Saved items only is enabled. See [Browse](../client/src/pages/Browse.jsx).
-- **F7 — Loading failures:** Messages, chat threads and My listings display the request error with a Try again button. Existing content stays visible after a refresh fails; a successful retry clears the error. See [Inbox](../client/src/pages/Inbox.jsx), [Mine](../client/src/pages/Mine.jsx) and [LoadError](../client/src/ui.jsx).
-- **F8 — Recent chat history:** the API selects the newest 500 messages, then returns them in chronological order, with IDs breaking timestamp ties. The chat explains when older history is outside this window and scrolls to a new message even when the window stays at 500 rows. See [conversation routes](../server/src/routes/conversations.js) and [Inbox](../client/src/pages/Inbox.jsx).
+- 27 browser checks passed with no page errors. They ran on the production build, served locally with test accounts and a throwaway database, so no live data was touched.
+- 21 API checks pass (`npm test --prefix server`, [tests](../server/test/review-regressions.test.js)). They use a stand-in data layer, so they need neither MongoDB nor Gemini.
+- 2 client checks pass (`npm test --prefix client`, [tests](../client/test/api.test.js)).
 
-**Automated evidence:** `npm test --prefix server` runs 21 regression checks covering hidden-listing access for visitors, buyers, sellers and admins; new-inquiry rejection; valid inquiries including the move-out day; existing-chat rules; hidden-listing AI drafting; message windows of 0, 3, 500, 501 and 525 messages (including timestamp ties); and rejection of chat access by a nonparticipant. See [the tests](../server/test/review-regressions.test.js).
+A December 5 session with real accounts and real Gemini responses also covered the core flows: photo upload and publishing, accepting and editing AI suggestions, Pending and Sold, a report with blocking, unblocking, scam warnings and the phone chat at 390 × 844.
 
-| Follow-up fix | December 5 browser evidence | Still to check in a browser |
-|---|---|---|
-| F5: hidden/expired listings | Normal buyer inquiries and seller/buyer access work. A buyer cannot open the seller's edit form. | Three reporters hiding a listing, seller/admin access, paused hidden chats, admin restoration and expired-item inquiry rules. |
-| F6: Saved items | Pass: save a test listing, open Saved items only, unsave it; the card disappears and the count changes to 0 without reloading. | Repeat after deployment; separately verify a saved listing's Sold notice. |
-| F7: loading failures | Normal Messages and My listings loads pass. | Force initial-load and refresh failures; verify retained content, Try again and error clearing. |
-| F8: recent chat history | Buyer and seller exchange real messages successfully, including an edited AI reply. | More than 500 messages, older-history notice and scrolling when a new message keeps the window at 500. |
+#### F5. Hidden and expired listings still accept new inquiries (severity 3)
 
-The December 5 pass also verified photo upload and publication, explicit acceptance and editing of AI suggestions, Pending/Sold updates, a report with blocking, unblocking, scam warnings and the mobile chat at 390 × 844. It did not repeat the complete earlier contrast or keyboard audit. No blocking defect was found in the tested core flows; this is not a claim that every edge case or the deployed version passed.
+- **Problem:** a listing hidden after 3 reports still opened from its direct link. Hidden listings, and listings whose move-out date had passed, still accepted new inquiries.
+- **Fix:**
+  - For a hidden listing, buyers and logged-out visitors see "This listing is no longer available." Its seller and admins can still open it ([listings.js:133](../server/src/routes/listings.js#L133)).
+  - The API refuses new inquiries about hidden or expired listings ([conversations.js:112](../server/src/routes/conversations.js#L112-L114)).
+  - Existing chats about a hidden listing stay readable, but sending and AI reply drafts pause until an admin reviews it ([conversations.js:158](../server/src/routes/conversations.js#L158), [ai.js:93](../server/src/routes/ai.js#L93)).
+  - Existing chats about an expired listing can continue, so the pickup can still be arranged. The expired item page says "The seller's move-out date has passed. New inquiries are closed." ([Detail.jsx:78](../client/src/pages/Detail.jsx#L78)).
+- **Tested:**
+  - Three test accounts reported a listing. A buyer's direct link and a logged-out visitor then got "no longer available". The seller saw "Hidden after reports", and an admin could still open it.
+  - The buyer's existing chat kept its history, said that messaging is paused and had no message box. The API refused new messages and new inquiries (409).
+  - After the admin dismissed the reports, the buyer could open the listing and send messages again.
+  - On an expired listing, a new buyer saw the closed-inquiries notice and no message box, and the API refused a new inquiry (409). The existing buyer's chat could still send.
+- **Found while testing this fix:** the item page now cancels its first request when the login check finishes. A request cancelled while its body was being read came back as an empty success, so the page went blank for a logged-in visitor who opened an item page directly. This never reached the live site. `api()` now keeps a cancelled request cancelled ([api.js:26](../client/src/api.js#L26)), and a client test covers it.
+
+#### F6. Unsaving an item leaves its card in "Saved items only" (severity 2)
+
+- **Problem:** with **Saved items only** on, an unsaved card stayed on screen and the count didn't change.
+- **Fix:** the visible cards, the count and the empty state follow each card's current saved status ([Browse.jsx:68](../client/src/pages/Browse.jsx#L68)).
+- **Tested:** unsaving the only saved card removed it at once, and the count changed from 1 item to 0 without reloading. A saved listing that then sold showed the "… sold." notice.
+
+#### F7. A failed request can leave "Loading…" on screen (severity 2)
+
+- **Problem:** if Messages, a chat or My listings failed to load, the page could stay on "Loading…" with no way to retry.
+- **Fix:** these pages show the error with a **Try again** button ([ui.jsx:55](../client/src/ui.jsx#L55)). If a background refresh fails, the content already on screen stays. A successful retry clears the error.
+- **Tested:** with the request blocked, Messages, a chat and My listings each showed the error and **Try again**. After unblocking, **Try again** loaded the content and cleared the error. When a background refresh of Messages failed, the list stayed on screen with the error.
+
+#### F8. After 500 chat messages, newer messages stop appearing (severity 2)
+
+- **Problem:** a chat loaded its oldest 500 messages, so after 500 the newest ones never appeared.
+- **Fix:** the API takes the newest 500 messages and returns them oldest first. Messages with the same time are ordered by ID ([conversations.js:136](../server/src/routes/conversations.js#L136)). The chat says "Showing the latest 500 messages." ([Inbox.jsx:238](../client/src/pages/Inbox.jsx#L238)) and scrolls to a new message even when the count stays at 500 ([Inbox.jsx:119](../client/src/pages/Inbox.jsx#L119)).
+- **Tested:** a chat with 526 messages showed the newest 500 in order, including two with the same time. It opened scrolled to the newest, with the notice. Sending one more message scrolled to it.
+
+#### F9. The sign-up page's "Log in" link drops the return destination (severity 2)
+
+- **Problem:** a logged-out seller who opens Sell goes to `/login?next=/sell`. **Create an account** kept that destination, but the sign-up page's **Log in** link went to plain `/login`. After logging in, the seller landed on Browse instead of Sell.
+- **Fix:** the link keeps the destination, like the matching link on the log-in page ([Auth.jsx:91](../client/src/pages/Auth.jsx#L91)).
+- **Tested:** `/sell` → **Create an account** → **Log in** kept `?next=%2Fsell`, and logging in opened Sell.
 
 ### Still open
 
 | Issue | Heuristic | Severity | Evidence | Planned fix |
 |---|---|---|---|---|
-| Undo appears in a toast that closes after 4.5 seconds and doesn't pause | User control and freedom; WCAG 2.2.1 | 2 | [ui.jsx:61](../client/src/ui.jsx#L61) | Pause the toast on hover and focus. (Partly offset: **Mark available** is always on My listings.) |
-| Deleting a listing can't be undone, although the server keeps it (soft delete) | User control and freedom | 1 | [Mine.jsx:29](../client/src/pages/Mine.jsx#L29) | Add Undo, backed by a restore endpoint |
+| Undo appears in a toast that closes after 4.5 seconds and doesn't pause | User control and freedom; WCAG 2.2.1 | 2 | [ui.jsx:70](../client/src/ui.jsx#L70) | Pause the toast on hover and focus. (Partly offset: **Mark available** is always on My listings.) |
+| Deleting a listing can't be undone, although the server keeps it (soft delete) | User control and freedom | 1 | [Mine.jsx:43](../client/src/pages/Mine.jsx#L43) | Add Undo, backed by a restore endpoint |
 | Only one photo per listing | Match between system and the real world | 2 | [Sell.jsx:367](../client/src/pages/Sell.jsx#L367) | Allow up to 4 photos |
-| The max-price slider stops at $150 | Flexibility and efficiency of use | 1 | [Browse.jsx:116](../client/src/pages/Browse.jsx#L116) | Add a typed maximum |
-| The Messages tabs have tab roles but no arrow-key behavior | Consistency and standards; WCAG 4.1.2 | 1 | [Inbox.jsx:42](../client/src/pages/Inbox.jsx#L42) | Add arrow keys and tab panels, or use plain buttons |
-| A sent message can't be undone (Part B allowed 5 seconds, [L1002](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L1002)) | User control and freedom | 1 | [Inbox.jsx:132](../client/src/pages/Inbox.jsx#L132) | Allow unsending within a short window |
-| Signup's Log in link loses the original destination | Consistency and standards; User control and freedom | 2 | December 5 browser reproduction: Sell → login with `next=/sell` → Create an account retains `next` → Log in opens `/login` without it | Preserve the return destination in both directions between login and signup. |
+| The max-price slider stops at $150 | Flexibility and efficiency of use | 1 | [Browse.jsx:119](../client/src/pages/Browse.jsx#L119) | Add a typed maximum |
+| The Messages tabs have tab roles but no arrow-key behavior | Consistency and standards; WCAG 4.1.2 | 1 | [Inbox.jsx:50](../client/src/pages/Inbox.jsx#L50) | Add arrow keys and tab panels, or use plain buttons |
+| A sent message can't be undone (Part B allowed 5 seconds, [L1002](https://github.com/Bhoomika2905/moveout-prototype/blob/61b1b630236c572c8d0c64b5c19b9550ba337372/prototype/moveout-prototype.html#L1002)) | User control and freedom | 1 | [Inbox.jsx:150](../client/src/pages/Inbox.jsx#L150) | Allow unsending within a short window |
 
 An apparent one-day date discrepancy during automated form filling was rechecked using the native keyboard date control. December 20 then saved and displayed as December 20. It is excluded from the defect list because the normal input path did not reproduce it.
 
@@ -371,6 +404,6 @@ We evaluated the Part B prototype against Nielsen's ten heuristics and revised 9
 - "Report or block" couldn't block anyone.
 - The phone header covered 38% of the screen.
 
-We also removed signals that weren't true, such as "Verified" on every seller. Re-checking the final app led to eight further fixes: preserving search on Back to results, announcing card status, linking field errors, improving dark-mode contrast, restricting hidden/expired inquiries, updating Saved immediately, recovering from loading failures and selecting the newest chat history. The full frontend build and 21 mocked API regression tests pass. Real-account browser checks confirm the main local flows and the Saved fix; hidden/expired, retry and 500-message browser scenarios remain open. Seven usability issues remain documented with planned fixes, including a signup-to-login link that loses the return destination.
+We also removed signals that weren't true, such as "Verified" on every seller. A second pass on the finished app found 4 more problems, such as hard-to-read buttons in dark mode. A final review found 5 more, such as hidden listings that still opened from a direct link. All 9 are fixed and tested. Six minor issues remain, each with a planned fix.
 
-A landing page explains MoveOut and shows live listings and a working price check before visitors open the app. The December 5 hosted-site check still showed the older Browse home page, so the reviewed branch must be deployed and checked before submission.
+A landing page explains MoveOut and shows live listings and a working price check before visitors open the app.

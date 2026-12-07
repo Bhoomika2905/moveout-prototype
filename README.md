@@ -4,6 +4,8 @@ MoveOut is a campus marketplace for UIUC students. Students who are moving out c
 
 **Live app:** <https://moveout-prototype.onrender.com>
 
+**Demo video (2:38):** <https://drive.google.com/file/d/1H39M4io1716vdaxqas-_BZ9p6GYGPjrJ/view?usp=sharing>
+
 CS 409 final project by Team Stackers.
 
 - [Design decisions and heuristic evaluation](docs/design-and-evaluation.md)
@@ -103,7 +105,9 @@ You need Node.js 22.12 or newer, and MongoDB running locally (or a MongoDB Atlas
 
 ## Regression checks
 
-Run `npm test --prefix server` for the API regression suite. It uses an isolated data layer and does not require MongoDB or Gemini. It checks hidden/expired listing access, messaging rules and recent-message ordering. Browser checks for Saved updates and request-error recovery are listed in [the submission checklist](docs/final-submission.md#before-submitting-check-the-live-app-by-hand).
+- `npm test --prefix server` runs the API regression suite. It uses a stand-in data layer, so it needs neither MongoDB nor Gemini. It checks hidden and expired listing access, messaging rules and recent-message ordering.
+- `npm test --prefix client` checks the client's request helper.
+- The browser checks from December 7 and a list of checks to do by hand are in [the submission checklist](docs/final-submission.md#verification).
 
 ## Deploying (Render)
 
@@ -117,7 +121,7 @@ The old GitHub Pages address (<https://bhoomika2905.github.io/moveout-prototype/
 ## Repository layout
 
 ```
-client/          React app (pages/, ui.jsx, api.js, styles)
+client/          React app (pages/, ui.jsx, api.js, styles; test/)
 server/src/      Express app: routes/, models/, middleware/, lib/ (AI, pricing, constants)
 server/src/seed.js, copy-db.js, import-disk-photos.js   one-off scripts
 docs/            design decisions, heuristic evaluation, submission checklist
