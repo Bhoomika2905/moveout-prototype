@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { money, timeLabel } from '../constants.js';
-import { Icon, StatusPill, Thumb, useUI } from '../ui.jsx';
+import { Icon, LoadError, StatusPill, Thumb, useUI } from '../ui.jsx';
 
 const POLL_MS = 4000;
 
@@ -11,13 +11,21 @@ export default function Inbox() {
   const { id: activeId } = useParams();
   const nav = useNavigate();
   const [convs, setConvs] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState('selling');
   const [aiEnabled, setAiEnabled] = useState(false);
 
-  const loadList = useCallback(() => api('/conversations').then((r) => {
-    setConvs(r.conversations);
-    window.dispatchEvent(new Event('moveout:inbox')); // refresh the unread badge in the header
-  }).catch(() => {}), []);
+  const loadList = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await api('/conversations');
+      setConvs(r.conversations);
+      setError('');
+      window.dispatchEvent(new Event('moveout:inbox')); // refresh the unread badge in the header
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
   useEffect(() => {
     loadList();
     const t = setInterval(loadList, POLL_MS * 2);
@@ -44,7 +52,8 @@ export default function Inbox() {
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}{count(k) > 0 && <> <span className="badge-n">{count(k)}</span></>}</button>
             ))}
           </div>
-          {convs === null && <div className="cplace"><p className="muted">Loading…</p></div>}
+          {error && <LoadError message={error} onRetry={loadList} loading={loading} />}
+          {convs === null && !error && <div className="cplace"><p className="muted">Loading…</p></div>}
           {list.map((c) => {
             const waiting = c.role === 'selling' && c.waitingHours >= 24;
             return (
@@ -63,7 +72,7 @@ export default function Inbox() {
               </button>
             );
           })}
-          {convs && !list.length && (
+          {convs && !list.length && !error && (
             <div className="cplace"><div><h3>No conversations yet</h3>
               <p className="small" style={{ marginTop: 4 }}>{tab === 'buying' ? 'Message a seller from any listing to start one.' : 'Buyer messages about your listings show up here.'}</p></div></div>
           )}
@@ -83,23 +92,32 @@ function Thread({ id, aiEnabled, onChange }) {
   const nav = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [text, setText] = useState('');
   const [fromDraft, setFromDraft] = useState(false);
   const [draft, setDraft] = useState({ state: 'none' }); // none | loading | ready | failed
   const [sending, setSending] = useState(false);
   const msgsRef = useRef(null);
-  const lastCount = useRef(0);
+  const lastMessageId = useRef(null);
 
-  const load = useCallback(() => api(`/conversations/${id}`).then((r) => { setData(r); setError(''); }).catch((e) => setError(e.message)), [id]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await api(`/conversations/${id}`);
+      setData(r);
+      setError('');
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [id]);
   useEffect(() => {
     load().then(onChange);
     const t = setInterval(load, POLL_MS);
     return () => clearInterval(t);
   }, [load, onChange]);
   useEffect(() => {
-    const n = data?.messages.length || 0;
-    if (n !== lastCount.current && msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
-    lastCount.current = n;
+    const newestId = data?.messages.at(-1)?.id;
+    if (newestId && newestId !== lastMessageId.current && msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
+    lastMessageId.current = newestId;
   }, [data]);
 
   const c = data?.conversation;
@@ -120,13 +138,13 @@ function Thread({ id, aiEnabled, onChange }) {
   // Draft a reply automatically when the buyer's message is the latest one.
   const drafted = useRef(null);
   useEffect(() => {
-    if (aiEnabled && buyerWaiting && drafted.current !== lastMsg.id && !l?.deleted) {
+    if (aiEnabled && buyerWaiting && drafted.current !== lastMsg.id && !l?.deleted && !l?.hidden && !c?.blocked) {
       drafted.current = lastMsg.id;
       getDraft();
     }
-  }, [aiEnabled, buyerWaiting, lastMsg, user, l, getDraft]);
+  }, [aiEnabled, buyerWaiting, lastMsg, user, l, c?.blocked, getDraft]);
 
-  if (error && !data) return <div className="cplace"><div><h3>{error}</h3><Link to="/messages">Back to messages</Link></div></div>;
+  if (error && !data) return <div className="cplace"><div><LoadError message={error} onRetry={load} loading={loading} /><Link to="/messages">Back to messages</Link></div></div>;
   if (!data) return <div className="cplace"><p className="muted">Loading…</p></div>;
 
   const send = async (body, aiDrafted) => {
@@ -171,6 +189,8 @@ function Thread({ id, aiEnabled, onChange }) {
     compose = <div className="compose"><div className="banner info"><Icon.alert /><span style={{ flex: 1 }}>You blocked {c.with.name}. They can't message you. The chat stays here for your records.</span><button className="btn ghost sm" onClick={unblock}>Unblock</button></div></div>;
   } else if (!l || l.deleted) {
     compose = <div className="compose"><div className="banner bad"><Icon.alert /><span>This item was removed by the seller. The chat stays here for your records.</span></div></div>;
+  } else if (l.hidden) {
+    compose = <div className="compose"><div className="banner warn"><Icon.alert /><span>This listing is hidden while reports are reviewed. Messaging is paused; your chat history stays readable.</span></div></div>;
   } else {
     compose = (
       <div className="compose">
@@ -214,11 +234,13 @@ function Thread({ id, aiEnabled, onChange }) {
         <button className="btn text sm" onClick={doReport}>Report or block</button>
       </div>
       <div className="msgs" ref={msgsRef}>
+        {error && <LoadError message={error} onRetry={load} loading={loading} />}
+        {data.hasOlderMessages && <p className="sysnote">Showing the latest 500 messages.</p>}
         <div className="sysnote" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Icon.shield /> Meet in a public campus spot. Never pay outside the agreed price or share codes.</div>
         {!selling && l?.status === 'Pending' && <div className="banner warn" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>This item is pending. Another buyer is ahead of you.</span></div>}
         {!selling && l?.status === 'Sold' && <div className="banner bad" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>This item has been sold.</span></div>}
         {!selling && lastMsg?.fromMe && Date.now() - new Date(lastMsg.createdAt) > 48 * 3600e3 && (
-          <div className="banner info" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>Seller hasn't replied yet. <Link to={`/?q=${encodeURIComponent(l?.cat || '')}`}>See similar listings</Link></span></div>
+          <div className="banner info" style={{ alignSelf: 'stretch' }}><Icon.alert /><span>Seller hasn't replied yet. <Link to={`/browse?q=${encodeURIComponent(l?.cat || '')}`}>See similar listings</Link></span></div>
         )}
         {data.messages.map((m, i) => {
           const last = i === data.messages.length - 1;

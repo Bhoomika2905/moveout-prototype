@@ -5,6 +5,9 @@
 .me .btn{margin-left:4px}
 .search{flex:1}
 .msg .banner{max-width:420px}
+.load-error{flex-wrap:wrap;align-items:center}
+.load-error > span{flex:1 1 160px;overflow-wrap:anywhere}
+.ilist > .load-error{margin:12px}
 @media (max-width:1180px){.me .who{display:none}}
 .aipanel{border:1px solid color-mix(in srgb,var(--ai) 40%,var(--line));background:var(--ai-bg);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .aipanel b{display:inline-flex;align-items:center;gap:6px;color:var(--ai)}

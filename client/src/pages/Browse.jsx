@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, qs } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { CATS, CONDS, money, fmtDate } from '../constants.js';
@@ -10,9 +10,13 @@ const KEY = 'moveout.filters';
 
 export function ListingCard({ l, onSave }) {
   const nav = useNavigate();
-  const open = () => nav(`/item/${l.id}`);
+  const { pathname, search } = useLocation();
+  // Opened from Browse, the item page's "Back to results" returns to this same search.
+  const open = () => nav(`/item/${l.id}`, { state: pathname === '/browse' ? { back: `/browse${search}` } : undefined });
+  // Screen readers hear the status too, not just the title and price.
+  const label = [l.title, money(l.price), l.status !== 'Available' && l.status, l.mine && 'your listing'].filter(Boolean).join(', ');
   return (
-    <article className={`card ${l.status === 'Sold' ? 'is-sold' : ''}`} tabIndex={0} aria-label={`${l.title}, ${money(l.price)}`} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
+    <article className={`card ${l.status === 'Sold' ? 'is-sold' : ''}`} tabIndex={0} aria-label={label} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
       <div style={{ position: 'relative' }}>
         <Thumb listing={l} />
         <div className="tl">
@@ -38,7 +42,7 @@ export function useSaveToggle(setListings) {
   const { toast } = useUI();
   const nav = useNavigate();
   return async (l) => {
-    if (!user) { nav('/login?next=/'); return; }
+    if (!user) { nav('/login?next=/browse'); return; }
     try {
       const { saved } = await api(`/listings/${l.id}/save`, { method: 'POST' });
       setListings((ls) => ls.map((x) => (x.id === l.id ? { ...x, saved } : x)));
@@ -59,6 +63,9 @@ export default function Browse() {
   const [showFilters, setShowFilters] = useState(false);
   const toggleSave = useSaveToggle(setListings);
   const [soldNotice, setSoldNotice] = useState([]);
+  // Derive the visible cards from the current filter, so unsaving removes one immediately
+  // even when the filter changes while the save request is in flight.
+  const visibleListings = f.saved && user ? listings?.filter((l) => l.saved) : listings;
 
   // Tell the viewer when something they saved has sold since they last looked.
   useEffect(() => {
@@ -130,7 +137,7 @@ export default function Browse() {
       </aside>
       <section style={{ minWidth: 0 }}>
         <div className="res-head">
-          <div><h1>Near campus</h1><p className="muted">{listings ? `${listings.length} item${listings.length === 1 ? '' : 's'} for pickup near UIUC` : 'Loading…'}</p></div>
+          <div><h1>Near campus</h1><p className="muted">{visibleListings ? `${visibleListings.length} item${visibleListings.length === 1 ? '' : 's'} for pickup near UIUC` : 'Loading…'}</p></div>
           <div className="res-tools">
             <button className="btn ghost sm only-narrow" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters((x) => !x)}>{chips.length ? `Filters (${chips.length})` : 'Filters'}</button>
             <label className="small muted" htmlFor="sort">Sort</label>
@@ -157,8 +164,8 @@ export default function Browse() {
         )}
         {error && <div className="banner bad" role="alert"><Icon.alert /><span>{error}</span></div>}
         <div className="grid">
-          {listings?.map((l) => <ListingCard key={l.id} l={l} onSave={toggleSave} />)}
-          {listings && !listings.length && (
+          {visibleListings?.map((l) => <ListingCard key={l.id} l={l} onSave={toggleSave} />)}
+          {visibleListings && !visibleListings.length && (
             <div className="empty" style={{ gridColumn: '1/-1' }}>
               <h3>No items match these filters</h3>
               <p className="muted">Try a higher max price, a wider pickup distance, or fewer conditions.</p>

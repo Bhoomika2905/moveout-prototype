@@ -5,6 +5,7 @@ import { Message } from '../models/Message.js';
 import { Listing } from '../models/Listing.js';
 import { User } from '../models/User.js';
 import { config } from '../config.js';
+import { todayISO } from '../lib/constants.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { serializeListing } from './listings.js';
 
@@ -108,7 +109,9 @@ router.post('/', requireVerified, async (req, res) => {
   if (!isId(req.body.listingId)) return res.status(404).json({ error: 'Listing not found.' });
   const listing = await Listing.findById(req.body.listingId);
   if (!listing || listing.deleted) return res.status(404).json({ error: 'This listing was removed by the seller.' });
+  if (listing.reportCount >= config.reportHideThreshold) return res.status(409).json({ error: 'This listing is hidden while reports are reviewed. Messaging is paused.' });
   if (listing.status === 'Sold') return res.status(409).json({ error: 'This item has already been sold.' });
+  if (listing.moveout < todayISO()) return res.status(409).json({ error: "The seller's move-out date has passed. You can't start a new inquiry about this item." });
   if (same(listing.seller, req.user)) return res.status(400).json({ error: "You can't message yourself about your own listing." });
   if (!(await checkCanSend(req, res, listing.seller))) return;
   let conv = await Conversation.findOne({ listing: listing._id, buyer: req.user._id });
@@ -130,7 +133,10 @@ async function loadConv(req, res) {
 router.get('/:id', requireAuth, async (req, res) => {
   const conv = await loadConv(req, res);
   if (!conv) return;
-  const msgs = await Message.find({ conversation: conv._id }).sort({ createdAt: 1 }).limit(500);
+  // Fetch the newest window first, then display it in chronological order. The ID breaks ties
+  // between messages sent in the same millisecond. One extra row tells the client about older history.
+  const recent = await Message.find({ conversation: conv._id }).sort({ createdAt: -1, _id: -1 }).limit(501);
+  const msgs = recent.slice(0, 500).reverse();
   // Mark as read; report when the other person last read, for "Seen" receipts.
   const iAmSeller = same(conv.seller, req.user);
   const otherReadAt = iAmSeller ? conv.buyerReadAt : conv.sellerReadAt;
@@ -138,6 +144,7 @@ router.get('/:id', requireAuth, async (req, res) => {
   res.json({
     conversation: summarize(conv, req.user),
     messages: msgs.map((m) => serializeMessage(m, req.user)),
+    hasOlderMessages: recent.length > 500,
     otherReadAt,
   });
 });
@@ -148,6 +155,7 @@ router.post('/:id/messages', requireVerified, async (req, res) => {
   const text = cleanText(req.body.text);
   if (!text) return res.status(400).json({ error: 'Write a message first.' });
   if (!conv.listing || conv.listing.deleted) return res.status(409).json({ error: 'This item was removed by the seller. The chat stays here for your records.' });
+  if (conv.listing.reportCount >= config.reportHideThreshold) return res.status(409).json({ error: 'This listing is hidden while reports are reviewed. Messaging is paused; your chat history stays readable.' });
   const otherId = same(conv.seller, req.user) ? conv.buyer._id : conv.seller._id;
   if (!(await checkCanSend(req, res, otherId))) return;
   const msg = await addMessage(conv, req.user, text, req.body.aiDrafted);

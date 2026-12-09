@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { api } from './api.js';
@@ -11,6 +11,9 @@ import Inbox from './pages/Inbox.jsx';
 import Mine from './pages/Mine.jsx';
 import Admin from './pages/Admin.jsx';
 import { Login, Signup } from './pages/Auth.jsx';
+
+// Loaded on its own so the app pages don't download the landing page's animation library.
+const Landing = lazy(() => import('./pages/Landing.jsx'));
 
 function useUnreadCount(user) {
   const [count, setCount] = useState(0);
@@ -34,19 +37,19 @@ function Header() {
   const [params] = useSearchParams();
   const loc = useLocation();
   const [q, setQ] = useState(params.get('q') || '');
-  const urlQ = loc.pathname === '/' ? params.get('q') || '' : '';
+  const urlQ = loc.pathname === '/browse' ? params.get('q') || '' : '';
   // Follow the URL (back button, clearing the search chip), but never undo what is being typed:
   // "desk " and "desk" are the same search.
-  useEffect(() => { if (loc.pathname === '/') setQ((cur) => (cur.trim() === urlQ ? cur : urlQ)); }, [urlQ, loc.pathname]);
+  useEffect(() => { if (loc.pathname === '/browse') setQ((cur) => (cur.trim() === urlQ ? cur : urlQ)); }, [urlQ, loc.pathname]);
 
   const search = (text, now) => {
     const value = text.trim();
-    if (loc.pathname === '/' && value === urlQ) return;
-    if (loc.pathname !== '/' && !value && !now) return; // emptying the box elsewhere shouldn't jump to Browse
-    const next = new URLSearchParams(loc.pathname === '/' ? params : undefined);
+    if (loc.pathname === '/browse' && value === urlQ) return;
+    if (loc.pathname !== '/browse' && !value && !now) return; // emptying the box elsewhere shouldn't jump to Browse
+    const next = new URLSearchParams(loc.pathname === '/browse' ? params : undefined);
     if (value) next.set('q', value); else next.delete('q');
     // While typing on Browse, replace the history entry so Back doesn't step through every letter.
-    nav(`/?${next}`, { replace: loc.pathname === '/' && !now });
+    nav(`/browse?${next}`, { replace: loc.pathname === '/browse' && !now });
   };
   // Search as you type: results update a moment after the last keystroke. Enter searches at once.
   useEffect(() => {
@@ -90,7 +93,7 @@ function Header() {
         </form>
         <div className={`menu ${menu ? 'open' : ''}`} id="site-menu">
         <nav className="main" aria-label="Main">
-          <NavLink to="/" end>Browse</NavLink>
+          <NavLink to="/browse">Browse</NavLink>
           {user && <NavLink to="/messages">Messages{unread > 0 && <span className="badge-n" aria-label={`${unread} unread`}>{unread}</span>}</NavLink>}
           {user && <NavLink to="/mine">My listings</NavLink>}
           {user?.isAdmin && <NavLink to="/admin">Admin</NavLink>}
@@ -118,7 +121,7 @@ function Header() {
 function RequireAdmin({ children }) {
   const { user } = useAuth();
   if (user === undefined) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
-  if (!user?.isAdmin) return <div className="empty"><h3>Page not found</h3><Link className="btn" to="/">Back to Browse</Link></div>;
+  if (!user?.isAdmin) return <div className="empty"><h3>Page not found</h3><Link className="btn" to="/browse">Back to Browse</Link></div>;
   return children;
 }
 
@@ -134,13 +137,15 @@ function RequireUser({ children }) {
 export default function App() {
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // The landing page has its own header and footer. Old Browse links (/?q=desk) now open /browse.
+  if (loc.pathname === '/') return new URLSearchParams(loc.search).has('q') ? <Navigate to={`/browse${loc.search}`} replace /> : <Suspense fallback={null}><Landing /></Suspense>;
   return (
     <>
       <a className="skip" href="#app">Skip to main content</a>
       <Header />
       <main className="wrap" id="app" tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<Browse />} />
+          <Route path="/browse" element={<Browse />} />
           <Route path="/item/:id" element={<Detail />} />
           <Route path="/sell" element={<RequireUser><Sell /></RequireUser>} />
           <Route path="/sell/:id" element={<RequireUser><Sell /></RequireUser>} />
@@ -150,10 +155,10 @@ export default function App() {
           <Route path="/admin" element={<RequireUser><RequireAdmin><Admin /></RequireAdmin></RequireUser>} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="*" element={<div className="empty"><h3>Page not found</h3><Link className="btn" to="/">Back to Browse</Link></div>} />
+          <Route path="*" element={<div className="empty"><h3>Page not found</h3><Link className="btn" to="/browse">Back to Browse</Link></div>} />
         </Routes>
       </main>
-      <footer className="foot"><div className="wrap"><p>MoveOut · CS 409 by Team Stackers. Only students with a .edu email can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share codes.</p></div></footer>
+      <footer className="foot"><div className="wrap"><p>MoveOut · Only students with a .edu email can post and message. Meet in a public campus spot for pickups, and never pay outside the agreed price or share codes.</p></div></footer>
     </>
   );
 }

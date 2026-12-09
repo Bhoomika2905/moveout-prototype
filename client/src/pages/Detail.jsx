@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { COND_NOTE, money, fmtDate, ago, initials } from '../constants.js';
@@ -10,17 +10,23 @@ export default function Detail() {
   const { user } = useAuth();
   const { toast, report } = useUI();
   const nav = useNavigate();
+  const back = useLocation().state?.back || '/browse'; // the Browse search this item was opened from
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    const ctrl = new AbortController();
     setData(null);
-    api(`/listings/${id}`).then(setData).catch((e) => setError(e.message));
+    setError('');
+    api(`/listings/${id}`, { signal: ctrl.signal }).then(setData).catch((e) => {
+      if (e.name !== 'AbortError') setError(e.message);
+    });
+    return () => ctrl.abort();
   }, [id, user]);
 
-  if (error) return <div className="empty"><h3>{error}</h3><Link className="btn" to="/">Back to Browse</Link></div>;
+  if (error) return <div className="empty"><h3>{error}</h3><Link className="btn" to="/browse">Back to Browse</Link></div>;
   if (!data) return <p className="muted" style={{ padding: 24 }}>Loading…</p>;
   const l = data.listing;
 
@@ -68,6 +74,8 @@ export default function Detail() {
         <Link className="btn" to={`/messages/${data.conversationId}`}>Open chat</Link>
       </div></div>
     );
+  } else if (l.expired) {
+    action = <div className="banner info"><Icon.alert /><span>The seller's move-out date has passed. New inquiries are closed.</span></div>;
   } else if (l.status === 'Sold' || l.deleted) {
     action = <div className="banner bad"><Icon.alert /><span>This item is no longer available.</span></div>;
   } else if (!user) {
@@ -98,10 +106,11 @@ export default function Detail() {
 
   return (
     <>
-      <Link className="back" to="/"><Icon.back /> Back to results</Link>
+      <Link className="back" to={back}><Icon.back /> Back to results</Link>
       <div className="detail">
         <div className="gallery"><Thumb listing={l} alt={l.title} /></div>
         <div className="dinfo">
+          {l.hidden && <div className="banner warn"><Icon.alert /><span><b>Hidden after reports.</b> Only you and admins can open this listing. Messaging is paused until it is reviewed.</span></div>}
           {l.expired && <div className="banner info"><Icon.alert /><span><b>Expired.</b> The seller's move-out date has passed, so this listing is hidden from Browse.</span></div>}
           {l.status === 'Pending' && <div className="banner warn"><Icon.alert /><span><b>Pending pickup.</b> Someone is ahead of you for this item. You can still message the seller in case it falls through.</span></div>}
           <div className="row"><StatusPill status={l.status} /><span className="muted small">{l.cat} · listed {ago(l.createdAt)}</span></div>

@@ -3,18 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MoveOut REST API: Express + MongoDB, @illinois.edu auth, listings, messaging and Claude AI assists",
+  "description": "MoveOut REST API: Express + MongoDB, .edu auth, listings, messaging and Google Gemini AI assists",
   "main": "src/index.js",
   "scripts": {
+    "test": "node --test",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "seed": "node --env-file-if-exists=.env src/seed.js",
-    "test": "node --env-file-if-exists=.env --test test/",
     "import-photos": "node --env-file-if-exists=.env src/import-disk-photos.js",
     "copy-to-atlas": "node --env-file-if-exists=.env src/copy-db.js"
   },
   "engines": {
-    "node": ">=20.6"
+    "node": ">=22.12"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

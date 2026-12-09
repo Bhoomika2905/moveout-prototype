@@ -10,6 +10,8 @@ export const AREAS = {
   'Main Quad': 0.1, 'Green St (Campustown)': 0.5, 'Siebel / Grainger': 0.6, 'Downtown Champaign': 2.4,
 };
 export const REPORT_REASONS = ['Scam or suspicious', 'Prohibited item', 'Offensive', 'Other'];
+// Students only: any address at a .edu domain (e.g. netid@illinois.edu). Same rule as the server.
+export const EDU_EMAIL = /^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu$/i;
 
 export function todayISO(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');

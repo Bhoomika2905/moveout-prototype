@@ -129,8 +129,9 @@ router.get('/price-suggestion', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: 'Listing not found.' });
   const l = await Listing.findById(req.params.id).populate('seller', 'name isSample');
-  if (!l || (l.deleted && !(req.user && (req.user.isAdmin || String(l.seller._id) === String(req.user._id))))) {
-    return res.status(404).json({ error: 'This listing was removed by the seller.' });
+  const canManage = l && req.user && (req.user.isAdmin || String(l.seller._id) === String(req.user._id));
+  if (!l || ((l.deleted || l.reportCount >= config.reportHideThreshold) && !canManage)) {
+    return res.status(404).json({ error: 'This listing is no longer available.' });
   }
   let conversationId = null;
   if (req.user) {
